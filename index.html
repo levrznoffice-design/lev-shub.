@@ -90,6 +90,8 @@
     max-width: 100vw;
     position: relative;
   }
+  /* body без своей прокрутки — иначе не работает липкая полоса очереди (clip режет так же, как hidden) */
+  body { overflow-x: clip; }
   /* prevent iOS from auto-zooming on input focus */
   input, textarea, select { font-size: 16px; }
   body {
@@ -405,7 +407,8 @@
                 opacity 280ms ease,
                 padding 280ms cubic-bezier(.25,.7,.3,1),
                 background 280ms ease,
-                border-color 280ms ease;
+                border-color 280ms ease,
+                filter 420ms cubic-bezier(.22,1,.36,1);
     will-change: transform;
     touch-action: pan-y;
   }
@@ -423,9 +426,7 @@
   .ex-card.collapsed > .ex-grid,
   .ex-card.collapsed > .sets-block,
   .ex-card.collapsed > .note-area,
-  .ex-card.collapsed > .day-block,
-  .ex-card.collapsed > .busy-strip,
-  .ex-card.collapsed > .go-strip { display: none; }
+  .ex-card.collapsed > .day-block { display: none; }
   .ex-card .collapsed-summary { display: none; }
   .ex-card.collapsed .collapsed-summary {
     display: flex;
@@ -876,8 +877,10 @@
   .sg-rir .rs b { font-weight: 400; color: var(--muted); margin-right: 2px; }
   .sg-rir .rs i { font-style: normal; font-size: 8px; color: var(--accent-text); margin-left: 1px; }
 
-  /* ============ «Тренажёр занят» и замены ============ */
-  .busy-btn, .subs-btn {
+  /* ============ «Занят» v2: очередь, «дальше», анимация ============ */
+  /* Анимируются только transform / opacity / filter; линии (обводка, галочка) рисуются через stroke-dashoffset */
+  :root { --ease: cubic-bezier(.22,1,.36,1); }
+  .busy-btn {
     flex-shrink: 0;
     display: inline-flex; align-items: center; gap: 4px;
     padding: 6px 8px;
@@ -885,64 +888,129 @@
     font-size: 11px; color: var(--muted);
     transition: color 150ms ease, transform 100ms ease;
   }
-  .busy-btn i, .subs-btn i { font-size: 15px; }
-  .busy-btn:active, .subs-btn:active { transform: scale(0.92); color: var(--cream); }
-  .busy-strip, .go-strip {
-    display: flex; align-items: center; gap: 8px;
-    margin: 2px 0 10px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    font-size: 12px; line-height: 1.35;
+  .busy-btn i { font-size: 15px; }
+  .busy-btn:active { transform: scale(0.92); color: var(--cream); }
+  /* смена вида карточки: старое гаснет, новое проявляется (высота — в JS) */
+  .ex-card.morph-out > * { opacity: 0; transition: opacity 110ms ease; }
+  .ex-card.morph-in > *:not(.now-ring) { animation: morphIn 300ms var(--ease) both; }
+  @keyframes morphIn { from { opacity: 0; } }
+  /* в очереди — тонкая строка */
+  .ex-card .queue-row { display: none; }
+  .ex-card.is-queued { padding: 10px 12px 10px 14px; background: rgba(var(--card-rgb),0.5); border-color: var(--border-2); }
+  .ex-card.is-queued > :not(.queue-row) { display: none !important; }
+  .ex-card.is-queued > .queue-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .queue-row .qr-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; animation: qrBreath 2.4s ease-in-out infinite; }
+  @keyframes qrBreath { 50% { opacity: 0.25; } }
+  .queue-row .qr-text { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted-2); line-height: 1.3; }
+  .queue-row .qr-text b { display: block; font-weight: 500; color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .queue-row .qr-meta { display: block; font-size: 10.5px; color: var(--muted); letter-spacing: 0.2px; }
+  .queue-row .free-btn {
+    flex-shrink: 0; padding: 7px 11px; border-radius: 9px;
+    font-size: 12px; font-weight: 600; color: var(--red);
+    background: rgba(var(--red-rgb),0.06); border: 1px solid rgba(var(--red-rgb),0.3);
+    transition: transform 100ms ease;
   }
-  .busy-strip span, .go-strip span { flex: 1; min-width: 0; }
-  .busy-strip > i, .go-strip > i { font-size: 15px; flex-shrink: 0; }
-  .busy-strip { color: var(--violet); background: rgba(var(--violet-rgb),0.10); border: 1px solid rgba(var(--violet-rgb),0.35); }
-  .go-strip { color: var(--cream); background: rgba(var(--green-rgb),0.10); border: 1px solid rgba(var(--green-rgb),0.4); }
-  .go-strip > i { color: var(--green); }
-  .busy-strip button, .go-strip button { flex-shrink: 0; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; transition: transform 100ms ease; }
-  .busy-strip button:active, .go-strip button:active { transform: scale(0.94); }
-  .busy-strip button { color: var(--on-red); background: var(--red); }
-  .go-strip button { color: var(--violet); background: rgba(var(--violet-rgb),0.12); border: 1px solid rgba(var(--violet-rgb),0.45); }
-  .ex-card.is-busy { border-color: rgba(var(--violet-rgb),0.45); }
-  .ex-card.is-busy > .day-block, .ex-card.is-busy > .sets-block { opacity: 0.5; }
-  .ex-card.is-target { border-color: rgba(var(--green-rgb),0.55); }
-  .ex-card.sub-card { margin-left: 34px; }
-  .ex-card.sub-card .ex-title { color: var(--violet); }
-  .ex-card.sub-in { animation: subIn 380ms cubic-bezier(.2,.85,.3,1.1); }
-  .ex-card.sub-out { opacity: 0; transform: translateX(30px); transition: opacity 240ms ease, transform 240ms ease; }
-  @keyframes subIn { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
-  .ex-card.go-pulse { animation: goPulse 900ms ease-in-out 3; }
-  @keyframes goPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(var(--violet-rgb),0); }
-    50% { box-shadow: 0 0 0 5px rgba(var(--violet-rgb),0.32), 0 0 28px rgba(var(--violet-rgb),0.35); border-color: rgba(var(--violet-rgb),0.85); }
+  .queue-row .free-btn:active { transform: scale(0.94); }
+  /* липкая полоса «Очередь: …» — проявляется из размытия и чуть снизу вверх */
+  .queue-bar {
+    position: sticky; top: calc(8px + env(safe-area-inset-top));
+    z-index: 60;
+    display: flex; align-items: baseline; gap: 8px;
+    margin: 0 18px 10px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: rgba(var(--card-rgb),0.8);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    border: 1px solid var(--border-2);
+    box-shadow: 0 6px 20px rgba(var(--ink-rgb),0.07);
+    font-size: 12px; color: var(--muted-2); line-height: 1.4;
+    opacity: 0; filter: blur(6px); transform: translateY(8px);
+    transition: opacity 280ms var(--ease), filter 280ms var(--ease), transform 280ms var(--ease);
   }
-  .go-toast {
-    position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top));
-    z-index: 230;
-    display: flex; align-items: center; gap: 8px;
-    max-width: calc(100% - 24px);
-    padding: 10px 14px;
-    border-radius: 13px;
-    background: var(--violet); color: var(--on-red);
-    font-size: 13px; font-weight: 600;
-    box-shadow: 0 12px 30px rgba(var(--violet-rgb),0.35);
-    transform: translate(-50%, -170%); opacity: 0;
-    transition: transform 340ms cubic-bezier(.2,.9,.3,1.15), opacity 200ms ease;
-    pointer-events: none;
+  .queue-bar.show { opacity: 1; filter: none; transform: none; }
+  .queue-bar .qb-k { flex-shrink: 0; color: var(--muted); letter-spacing: 0.3px; }
+  .queue-bar .qb-list { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+  .queue-bar .qb-list button { color: var(--cream); font-size: 12px; font-weight: 500; text-align: left; }
+  .queue-bar .qb-sep { color: var(--muted); }
+  /* «сейчас»: тёмно-зелёная рамка, над названием — «Дальше» */
+  .ex-card.is-now { border-color: var(--red); }
+  .now-ring { position: absolute; left: -1px; top: -1px; pointer-events: none; overflow: visible; z-index: 2; transition: opacity 300ms ease; }
+  .now-ring rect { fill: none; stroke: var(--red); stroke-width: 1.5; }
+  .now-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.4px; color: var(--red);
+    margin-bottom: 2px;
+    transition: opacity 420ms var(--ease) 220ms, filter 420ms var(--ease) 220ms, transform 420ms var(--ease) 220ms;
   }
-  .go-toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-  .go-toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .go-toast i { animation: goBounce 900ms ease-in-out infinite; }
-  @keyframes goBounce { 50% { transform: translateY(3px); } }
-  /* настройка замен */
-  .subs-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; }
-  .subs-row { display: grid; grid-template-columns: 1fr auto 30px 30px 30px; gap: 5px; align-items: center; }
-  .subs-row .url-input { padding: 10px 11px; }
-  .subs-uni { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted-2); white-space: nowrap; }
-  .subs-uni input { width: 18px; height: 18px; accent-color: var(--red); margin: 0; }
-  .subs-row button { height: 36px; border-radius: 8px; border: 1px solid var(--border-2); color: var(--muted-2); background: rgba(var(--ink-rgb),0.03); font-size: 14px; }
-  .subs-row button:disabled { opacity: 0.3; }
-  .subs-row button[data-act="del"] { color: var(--warn); }
+  .now-label.in { opacity: 0; filter: blur(4px); transform: translateY(4px); }
+  .now-label.out { opacity: 0; filter: blur(3px); transition-delay: 0ms; transition-duration: 260ms; }
+  /* переход к следующему: остальные приглушены и чуть размыты, цель приподнимается */
+  .ex-card::after {
+    content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+    box-shadow: 0 16px 36px rgba(var(--red-rgb),0.16), 0 3px 10px rgba(0,0,0,0.06);
+    opacity: 0;
+  }
+  .ex-card.spot-anim { transition: transform 520ms var(--ease), opacity 280ms ease, padding 280ms ease, background 280ms ease, border-color 280ms ease, filter 420ms var(--ease); }
+  .ex-card.spot-anim::after { transition: opacity 520ms var(--ease); }
+  .ex-card.spot-target { transform: scale(1.012); z-index: 3; }
+  .ex-card.spot-target::after { opacity: 1; }
+  #exList.spotlight > .ex-card:not(.spot-target) { opacity: 0.42; filter: blur(1.5px); }
+  .ex-card.fly-in { opacity: 0; }
+  /* «сделано»: галочка прорисовывается */
+  .collapsed-summary .cs-check { display: inline-flex; }
+  .cs-tick { width: 14px; height: 14px; display: block; }
+  .cs-tick path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 14; stroke-dashoffset: 0; }
+  .cs-tick.draw path { animation: tickDraw 300ms var(--ease) both; }
+  @keyframes tickDraw { from { stroke-dashoffset: 14; } }
+  /* «другой порядок» — маленькая серая метка */
+  .ord-tag { display: inline-block; font-size: 9.5px; line-height: 1.3; color: var(--muted); border: 1px solid var(--border-2); border-radius: 5px; padding: 0 4px; margin-left: 3px; white-space: nowrap; vertical-align: 1px; }
+  /* стеклянная карточка снизу: «Вернись к», «Остались» */
+  .ns-wrap {
+    position: fixed; left: 12px; right: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    z-index: 210; pointer-events: none;
+    transition: transform 340ms var(--ease);
+  }
+  .ns-wrap.lift { transform: translateY(-62px); }
+  .next-sheet {
+    pointer-events: auto;
+    padding: 14px 14px 12px 16px;
+    border-radius: 16px;
+    background: rgba(var(--card-rgb),0.74);
+    backdrop-filter: blur(20px) saturate(1.3);
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+    border: 1px solid var(--border-2);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.16), 0 2px 6px rgba(0,0,0,0.06);
+    transform: translateY(calc(100% + 28px)); opacity: 0;
+    transition: transform 420ms var(--ease), opacity 260ms ease;
+  }
+  .next-sheet.show { transform: none; opacity: 1; }
+  .next-sheet.flying { transition: none; }
+  .next-sheet.flying > * { opacity: 0; transition: opacity 120ms ease; }
+  .ns-msg { display: grid; overflow: hidden; }
+  .ns-line { grid-area: 1 / 1; min-width: 0; }
+  .ns-line.in { animation: nsIn 340ms var(--ease) both; }
+  .ns-line.out { animation: nsOut 280ms var(--ease) both; }
+  @keyframes nsIn { from { opacity: 0; transform: translateY(16px); filter: blur(3px); } }
+  @keyframes nsOut { to { opacity: 0; transform: translateY(-16px); filter: blur(3px); } }
+  .ns-k { font-size: 11px; color: var(--muted); letter-spacing: 0.3px; }
+  .ns-name { font-size: 16px; font-weight: 500; color: var(--cream); line-height: 1.3; margin-top: 1px; }
+  .ns-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .ns-btns button { padding: 11px 14px; border-radius: 10px; font-size: 14px; transition: transform 100ms ease; }
+  .ns-btns button:active { transform: scale(0.96); }
+  .ns-go, .ns-ok { flex: 1; font-weight: 600; color: var(--on-red); background: var(--red); }
+  .ns-busy { color: var(--muted-2); border: 1px solid var(--border-2); background: rgba(var(--ink-rgb),0.03); }
+  /* «уменьшение движения» — только затухания */
+  @media (prefers-reduced-motion: reduce) {
+    .queue-bar, .queue-bar.show { filter: none; transform: none; transition: opacity 200ms ease; }
+    .next-sheet, .next-sheet.show { transform: none; transition: opacity 200ms ease; }
+    .ns-wrap { transition: opacity 200ms ease; }
+    .now-label, .now-label.in, .now-label.out { filter: none; transform: none; transition: opacity 200ms ease; }
+    .ns-line.in, .ns-line.out { animation: none; }
+    .queue-row .qr-dot { animation: none; }
+    .cs-tick.draw path { animation: none; }
+    .ex-card.morph-in > *:not(.now-ring) { animation: none; }
+  }
 
   /* ============ Замеры ============ */
   .ms-top { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
@@ -1892,11 +1960,23 @@
       <button class="session-reset" id="sessionReset" title="сбросить подходы">↺</button>
     </div>
 
+    <div class="queue-bar" id="queueBar" hidden><span class="qb-k">Очередь:</span><div class="qb-list"></div></div>
     <div id="exList"></div>
     <div id="restView" style="display:none">
       <div class="rest-screen">
         <div class="big">сегодня отдых.<br>восстанавливайся.</div>
         <div class="small">мышцы растут не на тренировке, а во сне и при питании.</div>
+      </div>
+    </div>
+    <!-- «Вернись к» / «Остались» (занят v2) -->
+    <div class="ns-wrap" id="nsWrap">
+      <div class="next-sheet" id="nextSheet" role="dialog" aria-live="polite" aria-hidden="true" hidden>
+        <div class="ns-msg" id="nsMsg"></div>
+        <div class="ns-btns">
+          <button type="button" class="ns-go">Иду</button>
+          <button type="button" class="ns-busy">Ещё занят</button>
+          <button type="button" class="ns-ok" hidden>ок</button>
+        </div>
       </div>
     </div>
   </section>
@@ -2032,9 +2112,6 @@
   <button type="button" class="ut-btn" id="undoToastBtn">вернуть</button>
   <span class="ut-bar"></span>
 </div>
-
-<!-- ============ «ИДИ СЮДА» (тренажёр занят) ============ -->
-<div class="go-toast" id="goToast" role="status" aria-live="polite"><i class="ti ti-arrow-down"></i><span id="goToastText"></span></div>
 
 <!-- ============ ПАМЯТКА ============ -->
 <div class="memo-backdrop" id="memoBackdrop" aria-hidden="true">
@@ -2770,8 +2847,8 @@ function commitSets(card) {
     if (st && o && typeof o.rir === 'number' && valToTok(o.rir) === valToTok(st.rir)) st.rir = o.rir;
   });
   saveEntrySets(id, date, sets);
-  // замена «тренажёр занят»: карточка заводится при первом использовании
-  if (sets.some(Boolean) && isSubId(id)) ensureSubMeta(id);
+  // «занят» v2: порядок упражнений, «сейчас», проверка «сделано» — только за сегодня
+  if (date === todayISO()) onSetsLogged(id, stored, sets);
 }
 
 // ================= ЖУРНАЛ ПОДХОДОВ ПО ДНЯМ (v7, с 03.11.2026) =================
@@ -3007,7 +3084,8 @@ function refreshForce(card) {
   const prev = pd ? setScore(getEntrySets(id, pd)[0], uni) : null;
   const rec = isAltGym(date) ? null : exRecord(id);
   const parts = [];
-  if (prev !== null) parts.push('прошлый раз ≈ ' + fmtForce(prev));
+  const ordTag = '<span class="ord-tag">другой порядок</span>';
+  if (prev !== null) parts.push('прошлый раз ≈ ' + fmtForce(prev) + (orderFlag(id, pd) ? ' ' + ordTag : ''));
   if (today !== null) {
     let t = 'сегодня ≈ ' + fmtForce(today) + ' кг';
     if (prev !== null && prev > 0) {
@@ -3015,9 +3093,10 @@ function refreshForce(card) {
       const txt = (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(Math.round(d * 10) / 10).toFixed(1) + '%';
       t += ` <span class="fd${d > 0.05 ? ' up' : d < -0.05 ? ' down' : ''}">${txt}</span>`;
     }
+    if (orderFlag(id, date)) t += ' ' + ordTag;
     parts.push(t);
   }
-  if (rec) parts.push('рекорд ≈ ' + fmtForce(rec.score) + ' кг');
+  if (rec) parts.push('рекорд ≈ ' + fmtForce(rec.score) + ' кг' + (orderFlag(id, rec.date) ? ' ' + ordTag : ''));
   line.innerHTML = parts.length ? 'сила 1-го подхода: ' + parts.join(' · ') : '';
 }
 // Больше, чем в прошлый раз в этом же подходе (вес или повторы, хоть на 0.5) — цифры вспыхивают зелёным
@@ -3375,6 +3454,7 @@ function undoSwipe(id) {
     setTimeout(() => card.classList.remove('returning'), 600);
   }
   updateSessionBar();
+  checkDone(id);
   return true;
 }
 document.getElementById('undoToastBtn').addEventListener('click', (e) => {
@@ -3397,12 +3477,14 @@ function buildExCard(ex) {
   const isCollapsed = sess.collapsed === false ? false : (!!sess.collapsed || isDone);
   const date = getCardDate(ex.id);
   const n = saved.n || '';
-  // «тренажёр занят»: пометка на сегодня и подсветка «иди сюда»
-  const busy = !!sess.busy;
-  const flow = getBusyFlow();
-  const isTarget = !!(flow && flow.target === ex.id);
-  const fromEx = isTarget ? findExById(flow.from) : null;
-  const titleTxt = exTitleText(ex);
+  // «занят» v2: в очереди — тонкая строка; «сейчас» — тёмно-зелёная рамка и «Дальше»
+  const isToday = date === todayISO();
+  const inProg = isToday && inTodayProgram(ex.id);
+  const doneToday = inProg && isDoneToday(ex);
+  const queued = inProg && !!sess.busy && !doneToday;
+  const isNow = inProg && !queued && !doneToday && sessMeta('now') === ex.id;
+  const qDone = queued ? recIdx(getEntrySets(ex.id, date)).length : 0;
+  const titleTxt = ex.num + '. ' + ex.name;
   const badgeContent = (remaining === 0)
     ? '<i class="ti ti-check"></i>'
     : `<span class="badge-num">${remaining}</span>`;
@@ -3421,19 +3503,19 @@ function buildExCard(ex) {
     ? `<span class="cs-data">${sum1}</span>`
     : '<span class="cs-hint">не записано</span>';
   const card = document.createElement('div');
-  card.className = 'ex-card' + (isDone ? ' done' : '') + (isCollapsed ? ' collapsed' : '') + (date !== todayISO() ? ' past' : '') +
-    (ex.isSub ? ' sub-card' : '') + (busy ? ' is-busy' : '') + (isTarget ? ' is-target' : '');
+  card.className = 'ex-card' + (isDone ? ' done' : '') + (isCollapsed && !queued ? ' collapsed' : '') + (date !== todayISO() ? ' past' : '') +
+    (queued ? ' is-queued' : '') + (isNow ? ' is-now' : '');
   card.dataset.id = ex.id;
-  if (ex.isSub) card.dataset.for = ex.forId;
   card.dataset.date = date;
   card.innerHTML = `
     <div class="collapsed-summary">
-      <span class="cs-check"><i class="ti ti-check"></i></span>
-      <span class="cs-text"><span style="color:var(--cream)">${ex.isSub ? '↳' : ex.num + '.'}</span> ${ex.name} · ${summaryData}</span>
+      <span class="cs-check"><svg class="cs-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+      <span class="cs-text"><span style="color:var(--cream)">${ex.num + '.'}</span> ${ex.name} · ${summaryData}</span>
       <span class="cs-hint">вернуть</span>
     </div>
     <div class="ex-header">
       <div class="ex-meta">
+        ${isNow && !hasDataToday(ex.id) ? '<div class="now-label">Дальше</div>' : ''}
         <div class="ex-title">${escHtml(titleTxt)}</div>
         <div class="ex-sub">${ex.sub} · ${ex.sets}${ex.rest ? `<span class="ex-rest"><i class="ti ti-clock"></i>${formatRest(ex.rest)}</span>` : ''}</div>
       </div>
@@ -3441,8 +3523,7 @@ function buildExCard(ex) {
       ${ex.tech ? `<button class="tech-btn" data-tech="${ex.id}" aria-label="заметки по технике" title="заметки по технике"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h12.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H5a1.5 1.5 0 0 1-1.5-1.5v-14A1.5 1.5 0 0 1 5 3.5z"/><path d="M8.5 3.5v17"/><path d="M11.75 8.75h3.75M11.75 12.5h3.75"/></svg></button>` : ''}
       <button class="yt-btn${getExUrl(ex) ? '' : ' no-url'}" data-yt="${escHtml(getExUrl(ex))}"><i class="ti ti-brand-youtube"></i></button>
     </div>
-    ${busy ? `<div class="busy-strip"><i class="ti ti-hourglass"></i><span>занят — вернуться позже</span><button type="button" class="free-btn">освободился</button></div>` : ''}
-    ${isTarget && fromEx ? `<div class="go-strip"><i class="ti ti-arrow-right"></i><span>${flow.kind === 'sub' ? 'замена' : 'иди сюда'} — вместо «${escHtml(fromEx.name)}»</span><button type="button" class="also-busy-btn">тоже занят</button></div>` : ''}
+    ${queued ? `<div class="queue-row"><span class="qr-dot"></span><span class="qr-text"><b>${ex.num}. ${escHtml(ex.name)}</b><span class="qr-meta">в очереди${qDone ? ' · сделано ' + qDone + ' из ' + total : ''}</span></span><button type="button" class="free-btn">освободился</button></div>` : ''}
     ${buildDayBlock(ex, date)}
     ${buildSetsBlock(ex, date)}
     <div class="note-area">
@@ -3451,8 +3532,7 @@ function buildExCard(ex) {
           <svg class="note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
           <span class="note-preview"></span>
         </button>
-        ${!ex.isSub && !busy && !isTarget && date === todayISO() ? '<button type="button" class="busy-btn" title="тренажёр занят"><i class="ti ti-hourglass"></i>занят</button>' : ''}
-        ${!ex.isSub ? '<button type="button" class="subs-btn" aria-label="замены, если тренажёр занят" title="замены"><i class="ti ti-arrows-exchange"></i></button>' : ''}
+        ${inProg && !queued && !doneToday ? '<button type="button" class="busy-btn" title="тренажёр занят — вернусь позже"><i class="ti ti-hourglass"></i>занят</button>' : ''}
         <button type="button" class="url-btn${getUrlOverride(ex.id) ? ' custom' : ''}" aria-label="ссылка на видео" title="ссылка на видео"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.5 4.5"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L12.5 19.5"/></svg></button>
       </div>
       <button type="button" class="note-more" hidden>показать больше</button>
@@ -3484,6 +3564,7 @@ function renderTraining() {
     reminder.style.display = 'none';
     sessionBar.hidden = true;
     restView.style.display = 'block';
+    renderQueueBar();
     return;
   }
   exList.style.display = 'block';
@@ -3492,23 +3573,21 @@ function renderTraining() {
 
   const program = getProgram(view);
   exList.innerHTML = '';
-  program.forEach(ex => {
-    exList.appendChild(buildExCard(ex));
-    // замены этого упражнения — если сегодня на них уже есть подходы или они сейчас подсвечены
-    subCardsFor(ex.id).forEach(sx => exList.appendChild(buildExCard(sx)));
-  });
+  program.forEach(ex => exList.appendChild(buildExCard(ex)));
 
-  // Ссылка на архив — упражнения, выведенные из активных дней
-  if (ARCHIVE.length) {
+  // Ссылка на архив — упражнения, выведенные из активных дней (и прежние замены с подходами)
+  const archN = archiveList().length;
+  if (archN) {
     const arch = document.createElement('div');
     arch.className = 'archive-link';
-    arch.innerHTML = `<button type="button" id="archiveBtn"><i class="ti ti-archive"></i>архив · ${ARCHIVE.length}</button>`;
+    arch.innerHTML = `<button type="button" id="archiveBtn"><i class="ti ti-archive"></i>архив · ${archN}</button>`;
     exList.appendChild(arch);
     arch.querySelector('#archiveBtn').addEventListener('click', openArchive);
   }
 
   bindTrainingHandlers(exList);
   updateSessionBar();
+  renderQueueBar();
 }
 
 // ----- Заметки по технике -----
@@ -3530,7 +3609,7 @@ function escHtml(s) {
   return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 }
 function openArchive() {
-  const rows = ARCHIVE.map(ex => {
+  const rows = archiveList().map(ex => {
     const saved = getExSaved(ex.id);
     const ld = lastEntryDate(ex.id);
     const sets = ld ? getEntrySets(ex.id, ld) : getExSets(ex.id);
@@ -3600,12 +3679,11 @@ function bindCardHandlers(card) {
   bindNoteHandlers(card);
   // Дата: стрелки, календарь, «вес как в прошлый раз»
   bindDayNav(card);
-  // «Тренажёр занят» и замены
+  // «Занят» / «освободился» (тап по строке очереди — тоже «освободился»)
   const on = (sel, fn) => { const b = card.querySelector(sel); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); fn(id); }); };
   on('.busy-btn', onBusy);
   on('.free-btn', onFree);
-  on('.also-busy-btn', onAlsoBusy);
-  on('.subs-btn', openSubsEditor);
+  on('.queue-row', onFree);
 }
 
 // ----- Ввод подходов 1/2/3 -----
@@ -3777,8 +3855,7 @@ function bindSetsHandlers(card) {
 }
 
 function findExById(id) {
-  return trainingA.find(e => e.id === id) || trainingB.find(e => e.id === id) || trainingC.find(e => e.id === id) ||
-    subExercise(id); // замена «тренажёр занят» — своя карточка со своей историей
+  return trainingA.find(e => e.id === id) || trainingB.find(e => e.id === id) || trainingC.find(e => e.id === id);
 }
 // Упражнение считается по сторонам (левая/правая) — две колонки подходов
 function isUnilateralId(id) {
@@ -3797,8 +3874,9 @@ function decrementSet(id) {
   showUndoFor(id);
   updateSessionBar();
   if (newDone >= total) {
-    // Auto-collapse after a short celebration delay
+    // «сделано»: карточка сворачивается, затем — что дальше (занят v2)
     setTimeout(() => {
+      if (checkDone(id)) return;
       setExSession(id, { collapsed: true });
       collapseCard(id, true);
       updateSessionBar();
@@ -3815,6 +3893,7 @@ function restoreSet(id) {
   collapseCard(id, false);
   animateBadgeUpdate(id);
   updateSessionBar();
+  checkDone(id);
 }
 
 function animateBadgeUpdate(id) {
@@ -3964,8 +4043,9 @@ function decrementLegSet(id, leg) {
   showLegUndoFor(id, leg);
   updateSessionBar();
   if (isExComplete(ex)) {
-    // Both legs finished — auto-collapse after a short celebration delay
+    // обе стороны — «сделано»: карточка сворачивается, затем — что дальше (занят v2)
     setTimeout(() => {
+      if (checkDone(id)) return;
       setExSession(id, { collapsed: true });
       collapseCard(id, true);
       updateSessionBar();
@@ -3979,6 +4059,7 @@ function restoreLegSet(id, leg) {
   collapseCard(id, false);
   animateLegBadge(id, leg);
   updateSessionBar();
+  checkDone(id);
 }
 function animateLegBadge(id, leg) {
   const card = document.querySelector(`.ex-card[data-id="${id}"]`);
@@ -4033,7 +4114,7 @@ function collapseCard(id, collapsed) {
     const dataStr = sum
       ? `<span class="cs-data">${sum}</span>`
       : '<span class="cs-hint">не записано</span>';
-    if (ex) dataEl.innerHTML = `<span style="color:var(--cream)">${ex.isSub ? '↳' : ex.num + '.'}</span> ${ex.name} · ${dataStr}`;
+    if (ex) dataEl.innerHTML = `<span style="color:var(--cream)">${ex.num + '.'}</span> ${ex.name} · ${dataStr}`;
   }
   card.classList.toggle('collapsed', collapsed);
   card.classList.toggle('done', collapsed); // done styling on collapsed cards
@@ -4112,6 +4193,7 @@ function bindSwipeHandlers(card) {
           if (isUnilateralId(id)) { animateLegBadge(id, 'L'); animateLegBadge(id, 'R'); }
           else animateBadgeUpdate(id);
           collapseCard(id, true);
+          checkDone(id);
         }, 380);
       } else if (isCollapsed && dx > 80) {
         resetCard();
@@ -4173,14 +4255,16 @@ document.getElementById('sessionReset').addEventListener('click', () => {
     if (!ok) return;
     const view = getTrainingView();
     const program = getProgram(view);
-    const ids = [];
-    program.forEach(ex => { ids.push(ex); subCardsFor(ex.id).forEach(sx => ids.push(sx)); });
-    ids.forEach(ex => {
+    program.forEach(ex => {
       setExSession(ex.id, ex.unilateral
         ? { setsDone: 0, setsDoneL: 0, setsDoneR: 0, collapsed: false, swipeUndo: null, busy: false }
         : { setsDone: 0, collapsed: false, swipeUndo: null, busy: false });
     });
-    setBusyFlow(null);
+    // «занят» v2: очередь и «сейчас» сбрасываются; сделанными остаются упражнения со всеми записанными подходами
+    setSessMeta('now', null);
+    setSessMeta('last', null);
+    setSessMeta('done', program.filter(isDoneToday).map(e => e.id));
+    hideSheet();
     renderTraining();
   });
 });
@@ -4188,6 +4272,7 @@ document.getElementById('sessionReset').addEventListener('click', () => {
 document.querySelectorAll('#trainToggle .toggle-seg').forEach(s => {
   s.addEventListener('click', () => {
     setTrainingView(s.dataset.mode);
+    hideSheet();
     renderTraining();
   });
 });
@@ -4373,12 +4458,12 @@ function exportExercise(ex) {
   out.push(I + 'Схема: ' + ex.sets + (uni ? ' — по ' + count + ' подхода на каждую сторону' : '') + ', отдых ' + formatRest(ex.rest));
   if (ex.hint) out.push(I + (/^важно/i.test(ex.hint) ? ex.hint : 'Важно: ' + ex.hint));
   const rec = exRecord(ex.id);
-  out.push(I + 'Рекорд: ' + (rec ? exportSetText(rec.set, uni) + ' — ' + entryWhen(ex.id, rec.date, true) + ' · сила ≈ ' + fmtForce(rec.score) + ' кг' : 'не записан'));
+  out.push(I + 'Рекорд: ' + (rec ? exportSetText(rec.set, uni) + ' — ' + entryWhen(ex.id, rec.date, true) + ' · сила ≈ ' + fmtForce(rec.score) + ' кг' + (orderFlag(ex.id, rec.date) ? ' · другой порядок' : '') : 'не записан'));
   const ld = lastEntryDate(ex.id);
   const lastSets = ld ? getEntrySets(ex.id, ld) : [];
   if (ld) {
     const imp = getExLog(ex.id)[ld].src === 'import';
-    const when = isNoDate(ex.id, ld) ? 'старая запись, дата неизвестна' : fmtDayFull(ld) + (imp ? ', из старых записей' : '') + (isAltGym(ld) ? ', другой зал' : '');
+    const when = isNoDate(ex.id, ld) ? 'старая запись, дата неизвестна' : fmtDayFull(ld) + (imp ? ', из старых записей' : '') + (isAltGym(ld) ? ', другой зал' : '') + (orderFlag(ex.id, ld) ? ', другой порядок' : '');
     const ls = setScore(lastSets[0], uni);
     out.push(I + 'Последний раз (' + when + '): ' + entryText(lastSets, uni) + (ls !== null ? ' · сила 1-го подхода ≈ ' + fmtForce(ls) + ' кг' : ''));
   }
@@ -4398,12 +4483,12 @@ function exportExercise(ex) {
     // старые заметки (v5 и перенесённые 21.10.2026) в текст не идут — они в «старых заметках» карточки
     if (hn && hn !== curNote && h.label !== 'v5' && h.label !== OLD_NOTES_LABEL) out.push(exportBlock('Заметка ' + when, h.n, I));
   });
-  // замены «тренажёр занят» — своя история и рекорды, с этим упражнением не смешиваются
-  allSubsFor(ex.id).forEach(sx => {
+  // архив замен «тренажёр занят» (до 30.11.2026) — своя история и рекорды, с этим упражнением не смешиваются
+  subArchiveEntries().filter(sx => sx.forId === ex.id).forEach(sx => {
     const sl = lastEntryDate(sx.id);
     if (!sl) return;
     const sr = exRecord(sx.id);
-    out.push(I + 'Замена за «' + ex.name + '»: ' + sx.name + ' — рекорд ' +
+    out.push(I + 'Архив · замена «' + sx.name.replace(/^замена · /, '') + '»: рекорд ' +
       (sr ? exportSetText(sr.set, sx.unilateral) + ' — ' + fmtDayFull(sr.date) + ' · сила ≈ ' + fmtForce(sr.score) + ' кг' : 'не записан') +
       '; последний раз (' + fmtDayFull(sl) + (isAltGym(sl) ? ', другой зал' : '') + '): ' + entryText(getEntrySets(sx.id, sl), sx.unilateral));
   });
@@ -4434,7 +4519,8 @@ function buildProgramExport() {
     '- «Архив …» — прошлые записи этого же упражнения (v5 до 03.10.2026, тяга двумя руками, сгибание лёжа до 07.10.2026, рекорды до 21.10.2026 с частичными повторами); показаны, только если отличаются от текущих.',
     '- «Другой зал» — тренировки не в своём зале (Кишинёв 18–20.11.2026): в истории есть, в «Рекорд» не идут.',
     '- RIR и отказ в 3+3 — отдельно для каждой стороны.',
-    '- Замена за X — подходы на замене, если тренажёр был занят; в рекорды X не идут.',
+    ORDER_LEGEND,
+    ...(hasSubArchive() ? [SUB_ARCH_LEGEND] : []),
     '- Негатив: 25–29.11.2026 ~0.5 сек, с 30.11.2026 ~1 сек без отскока — силу этих периодов сравнивать осторожно.',
     '- Считаю только чистые повторы с полной амплитудой.',
     '- Просадки, изменения и детали — в заметках.'
@@ -4804,7 +4890,7 @@ function allExOrdered() {
   const add = ex => { if (!seen.has(ex.id)) { seen.add(ex.id); list.push(ex); } };
   TRAINING_DAYS.forEach(d => getProgram(d).forEach(add));
   ARCHIVE.forEach(add);
-  Object.keys(subIndex()).forEach(sid => { const sx = subExercise(sid); if (sx) add(sx); });
+  subArchiveEntries().forEach(add);
   return list;
 }
 function dayExport(date) {
@@ -4818,16 +4904,21 @@ function dayExport(date) {
   const imp = items.some(ex => getExLog(ex.id)[date].src === 'import');
   const head = '## ' + fmtDayFull(date) + ' · ' + isoWeekday(date) + (best ? ' · ' + DAYS[best].title : '') +
     (imp ? ' (из старых записей — дата примерная)' : '') + (isAltGym(date) ? ' · другой зал (в рекорд не идёт)' : '');
-  return head + '\n' + items.map(ex =>
-    '- ' + capFirst(ex.name) + (ex.isSub ? ' (замена за: ' + ((findExById(ex.forId) || {}).name || ex.forId) + ')' : '') + ': ' + entryText(getEntrySets(ex.id, date), !!ex.unilateral) +
-    (isNewRecord(ex.id, date) ? ' — новый рекорд' : '')
-  ).join('\n');
+  const oi = orderInfo(date);
+  return head + '\n' + items.map(ex => {
+    // «занят» v2: не на своём месте — «3-м, после: …»; подходы вразбивку — «с перерывом»
+    const o = oi && oi.out[ex.id], br = oi && oi.broken[ex.id];
+    return '- ' + capFirst(ex.name) + (ex.isSubArch ? ' (' + ex.sub + ')' : '') +
+      (o ? ' — ' + ordinal(o.n) + (o.after.length ? ', после: ' + o.after.map(exNameOf).join(', ') : '') : '') + ': ' + entryText(getEntrySets(ex.id, date), !!ex.unilateral) +
+      (br ? '; подходы с перерывом: ' + br : '') +
+      (isNewRecord(ex.id, date) ? ' — новый рекорд' : '');
+  }).join('\n') + (oi && oi.notDone.length ? '\nНе сделано: ' + oi.notDone.map(exNameOf).join(', ') : '');
 }
 function journalHeader(title) {
   return "LEV'SHUB — " + title + '\nВыгрузка: ' + fmtDayFull(todayISO()) + '\n\n' +
     'Как читать:\n- Подходы по порядку: вес × повторы; 3+3 — повторы «лев / прав».\n' + RIR_LEGEND + '\n' +
     '- RIR и отказ в 3+3 — отдельно для каждой стороны.\n' +
-    '- Замена за X — подходы на замене, если тренажёр был занят; в рекорды X не идут.\n' +
+    ORDER_LEGEND + '\n' + (hasSubArchive() ? SUB_ARCH_LEGEND + '\n' : '') +
     '- Негатив: 25–29.11.2026 ~0.5 сек, с 30.11.2026 ~1 сек без отскока — силу этих периодов сравнивать осторожно.\n' +
     '- Считаю только чистые повторы с полной амплитудой.\n\n';
 }
@@ -5147,345 +5238,661 @@ document.getElementById('sleepList').addEventListener('click', (e) => {
 });
 document.getElementById('sleepCopyBtn').addEventListener('click', copySleep);
 
-// ================= «ТРЕНАЖЁР ЗАНЯТ» И ЗАМЕНЫ (v8.2, с 30.11.2026) =================
-// «Занят» на упражнении X → X помечается на сегодня (сессия дня) и остаётся в списке, приложение
-// подсвечивает другое несделанное упражнение сегодняшней тренировки, которое не грузит ту же главную
-// мышцу, что X, и что только что сделанное. «Тоже занят» → следующее, по кругу. Свободных нет →
-// замены для X по одной (после последней — снова с начала). «Освободился» → пометка снимается.
-// Замена — отдельная карточка со своей историей и рекордами (свой id в журнале), с X цифры не смешиваются.
-//   levshub_subs      = { [id упражнения]: [ { id, name, uni } ] } — свой список замен (порядок = порядок показа)
-//   levshub_subs_meta = { [id замены]: { name, for, uni, since } } — замены, на которых уже есть подходы
-//                       (удалённая из списка замена остаётся здесь — её история не теряется)
-const SUBS_KEY = 'levshub_subs';
-const SUBS_META_KEY = 'levshub_subs_meta';
-// [название, 1 — по одной стороне (3+3)]
-const SUBS_DEFAULT = {
-  // A · PUSH
-  incline_chest_press: [['жим в Смите на наклонной скамье'], ['жим гантелей на наклонной скамье'], ['жим от груди в тренажёре']],
-  shoulder_press: [['жим гантелей сидя'], ['жим в Смите сидя']],
-  pec_fly: [['сведение на кроссовере'], ['сведение гантелей лёжа']],
-  delts_machine: [['махи гантелями сидя'], ['махи на блоке двумя руками']],
-  triceps_pushdown: [['разгибание на блоке канатом'], ['разгибание рук в тренажёре']],
-  cable_lateral_raise: [['махи гантелью одной рукой с упором', 1], ['махи в тренажёре']],
-  overhead_cable_extension: [['разгибание из-за головы с гантелью'], ['французский жим EZ лёжа']],
-  calf_raise_push: [['икры стоя в Смите'], ['икры в жиме ногами']],
-  neck_flexion: [['сгибание шеи лёжа на полу с блином'], ['изометрия с полотенцем']],
-  neck_extension: [['разгибание шеи с упряжью стоя'], ['изометрия с полотенцем']],
-  // B · PULL
-  lat_pulldown: [['тяга верхнего блока параллельным хватом'], ['подтягивания в гравитроне'], ['тяга верхнего блока одной рукой', 1]],
-  low_row: [['тяга гантели в наклоне одной рукой', 1], ['тяга в тренажёре Row'], ['Т-тяга']],
-  reverse_pec_deck: [['обратные разведения на кроссовере'], ['разведения гантелей в наклоне']],
-  incline_db_curl: [['подъём на блоке спиной к блоку'], ['подъём гантелей стоя']],
-  decline_crunch: [['скручивания на блоке на коленях'], ['тренажёр для пресса']],
-  preacher_curl: [['Скотт в тренажёре'], ['подъём EZ стоя']],
-  wrist_curl: [['сгибание запястий со штангой'], ['сгибание запястий на блоке']],
-  reverse_cable_curl: [['обратный подъём EZ'], ['молотки с гантелями']],
-  shrugs: [['шраги с гантелями'], ['шраги со штангой']],
-  // C · LEGS
-  seated_leg_curl: [['сгибание ног лёжа'], ['сгибание ног стоя одной ногой', 1]],
-  leg_extension: [['разгибание ног на другом тренажёре', 1], ['разгибание на одну ногу с манжетой на блоке', 1]],
-  leg_extension_finisher: [['разгибание ног на другом тренажёре', 1], ['разгибание на одну ногу с манжетой на блоке', 1]],
-  hip_thrust: [['мост в Смите'], ['мост со штангой']],
-  hip_adduction: [['сведение ноги на нижнем блоке с манжетой', 1]],
-  prone_leg_curl: [['сгибание ног сидя'], ['сгибание ног стоя одной ногой', 1]],
-  calf_raise: [['икры стоя в Смите'], ['икры в жиме ногами']],
-  hip_abduction: [['отведение ноги на нижнем блоке с манжетой', 1]],
-  decline_crunch_legs: [['скручивания на блоке на коленях'], ['тренажёр для пресса']]
+// ================= «ЗАНЯТ» v2: ОЧЕРЕДЬ И ПОРЯДОК (с 30.11.2026) =================
+// Приложение само говорит, что делать дальше. Состояния упражнения за день:
+//   в плане → сейчас → сделано; «в очереди» — нажал «занят» (вернусь позже).
+// «Сделано» — записаны все подходы по плану (у 3+3 — обе стороны) или упражнение отмечено счётчиком / свайпом.
+// Правило «что дальше» (после «сделано» и после «занят»):
+//   1) очередь в порядке программы, кроме той же главной мышцы, что у только что сделанного →
+//      «Вернись к: …» (Иду / Ещё занят — следующий из очереди). После «занят» этот шаг пропускается.
+//   2) следующее несделанное по программе, которого нет в очереди; пропускаем ту же главную мышцу, что у только
+//      что сделанного, и мышцы упражнений из очереди (подходят только пропущенные — берём первое из них).
+//   3) остались только занятые — «Остались: … Жди первое», на каждом в очереди — «освободился».
+// Сам начал записывать другое упражнение — принимаем без вопросов, порядок записывается.
+// Сессия дня (levshub_session_<дата>, в облако не идёт): busy — в очереди; __now — «сейчас»;
+//   __last — последнее сделанное; __done — сделанные по порядку.
+// Порядок тренировки (levshub_order, синхронизируется):
+//   { 'ГГГГ-ММ-ДД': { day, ev: [[id, № подхода с 0, время]], done: [id…], q: [id…] } }
+//   → в истории и тексте: «другой порядок», «подходы с перерывом», «не сделано».
+// Замены (v8.2) убраны 30.11.2026: подходы, если были, остаются под своими id и видны в архиве с пометкой «замена».
+
+// Главная мышца упражнения — по ней работает правило
+const MAIN_MUSCLE = {
+  incline_chest_press: 'chest', shoulder_press: 'front_delts', pec_fly: 'chest', delts_machine: 'mid_delts',
+  triceps_pushdown: 'triceps', cable_lateral_raise: 'mid_delts', overhead_cable_extension: 'triceps',
+  calf_raise_push: 'calves', neck_flexion: 'neck', neck_extension: 'neck',
+  lat_pulldown: 'back', low_row: 'back', reverse_pec_deck: 'rear_delts', incline_db_curl: 'biceps',
+  decline_crunch: 'abs', preacher_curl: 'biceps', wrist_curl: 'forearms', reverse_cable_curl: 'forearms', shrugs: 'traps',
+  seated_leg_curl: 'hamstrings', leg_extension: 'quads', hip_thrust: 'glutes', hip_adduction: 'adductors',
+  prone_leg_curl: 'hamstrings', calf_raise: 'calves', hip_abduction: 'glute_med', leg_extension_finisher: 'quads',
+  decline_crunch_legs: 'abs'
 };
 function programExById(id) {
   return trainingA.find(e => e.id === id) || trainingB.find(e => e.id === id) || trainingC.find(e => e.id === id) || null;
 }
-function defaultSubs(exId) {
-  return (SUBS_DEFAULT[exId] || []).map((x, i) => ({ id: 'sub_' + exId + '_' + (i + 1), name: x[0], uni: !!x[1] }));
+function mainOf(id) {
+  if (!id) return null;
+  if (MAIN_MUSCLE[id]) return MAIN_MUSCLE[id];
+  const ex = programExById(id), w = (ex && ex.work) || {};
+  return Object.keys(w).find(m => w[m] >= 1) || Object.keys(w)[0] || id;
 }
-function getSubs(exId) {
-  const o = LS.get(SUBS_KEY, {}) || {};
-  return Array.isArray(o[exId]) ? o[exId].filter(x => x && x.id && x.name) : defaultSubs(exId);
+function exNameOf(id) {
+  const ex = programExById(id) || archiveList().find(a => a.id === id);
+  return ex ? ex.name : id;
 }
-function setSubs(exId, list) {
-  const o = LS.get(SUBS_KEY, {}) || {};
-  o[exId] = list;
-  LS.set(SUBS_KEY, o);
-}
-// Все замены: из списков упражнений программы и из тех, на которых уже есть подходы
-let subIndexCache = { key: null, map: {} };
-function subIndex() {
-  const key = (localStorage.getItem(SUBS_KEY) || '') + '|' + (localStorage.getItem(SUBS_META_KEY) || '');
-  if (subIndexCache.key === key) return subIndexCache.map;
-  const map = {};
-  const meta = LS.get(SUBS_META_KEY, {}) || {};
-  Object.keys(meta).forEach(sid => {
-    const m = meta[sid];
-    if (m && m.for && m.name) map[sid] = { id: sid, name: m.name, uni: !!m.uni, forId: m.for };
+
+// ----- Архив замен (v8.2): подходы на заменах не удаляются, видны в архиве с пометкой «замена» -----
+const SUBS_META_KEY = 'levshub_subs_meta';
+let subArchCache = { key: null, list: [] };
+function subArchiveEntries() {
+  const key = (localStorage.getItem(LOG_KEY) || '') + '|' + (localStorage.getItem(SUBS_META_KEY) || '') + '|' + (localStorage.getItem('levshub_subs') || '');
+  if (subArchCache.key === key) return subArchCache.list;
+  const meta = LS.get(SUBS_META_KEY, {}) || {}, lists = LS.get('levshub_subs', {}) || {}, log = getLog(), out = [];
+  Object.keys(log).forEach(id => {
+    if (!/^sub_/.test(id) || programExById(id) || ARCHIVE.some(a => a.id === id)) return;
+    const l = log[id];
+    if (!l || typeof l !== 'object' || !Object.keys(l).some(d => entryHasData(l[d]))) return;
+    let m = meta[id] || null;
+    if (!m) Object.keys(lists).forEach(x => (Array.isArray(lists[x]) ? lists[x] : []).forEach(s => { if (s && s.id === id) m = { name: s.name, for: x, uni: !!s.uni }; }));
+    m = m || {};
+    const forId = m.for || ((/^sub_(.+)_(?:\d+|u[0-9a-z]+)$/.exec(id) || [])[1]) || '';
+    const x = programExById(forId) || ARCHIVE.find(a => a.id === forId);
+    const count = x ? parseTotalSets(x.sets) : SETS_PER_EX, range = x ? (String(x.sets).split('×')[1] || '') : '';
+    out.push({ id: id, name: 'замена · ' + (m.name || id), sub: 'замена за: ' + (x ? x.name : forId),
+      sets: (m.uni ? count + '+' + count : String(count)) + (range ? '×' + range : ''),
+      unilateral: !!m.uni, isSubArch: true, forId: forId });
   });
-  TRAINING_DAYS.forEach(d => getProgram(d).forEach(x => getSubs(x.id).forEach(sx => {
-    map[sx.id] = { id: sx.id, name: sx.name, uni: !!sx.uni, forId: x.id };
-  })));
-  subIndexCache = { key: key, map: map };
-  return map;
-}
-function isSubId(id) { return !programExById(id) && !!subIndex()[id]; }
-// Замена как упражнение: схема и отдых — от X (3+3, если замена по одной стороне), в объём не идёт
-function subExercise(id) {
-  const sx = subIndex()[id];
-  if (!sx) return null;
-  const x = programExById(sx.forId);
-  if (!x) return null;
-  const count = parseTotalSets(x.sets);
-  const range = String(x.sets).split('×')[1] || '';
-  return {
-    id: id, num: x.num, name: sx.name, sub: 'замена за: ' + x.name,
-    sets: (sx.uni ? count + '+' + count : String(count)) + (range ? '×' + range : ''),
-    rest: x.rest, unilateral: sx.uni, work: {}, url: '', isSub: true, forId: x.id
-  };
-}
-function exTitleText(ex) { return ex.isSub ? '↳ ' + ex.name : ex.num + '. ' + ex.name; }
-// Все замены упражнения (список + прежние с подходами) — для текста и карточек
-function allSubsFor(exId) {
-  const out = [], seen = new Set();
-  getSubs(exId).forEach(s => { if (!seen.has(s.id)) { seen.add(s.id); const sx = subExercise(s.id); if (sx) out.push(sx); } });
-  const meta = LS.get(SUBS_META_KEY, {}) || {};
-  Object.keys(meta).forEach(sid => {
-    if (seen.has(sid) || !meta[sid] || meta[sid].for !== exId) return;
-    seen.add(sid);
-    const sx = subExercise(sid);
-    if (sx) out.push(sx);
-  });
+  subArchCache = { key: key, list: out };
   return out;
 }
-// Карточки замен под X: на них сегодня есть подходы или они сейчас подсвечены
-function subCardsFor(exId) {
-  const t = todayISO(), flow = getBusyFlow();
-  return allSubsFor(exId).filter(sx => entryHasData(getExLog(sx.id)[t]) || (flow && flow.target === sx.id));
+function archiveList() { return ARCHIVE.concat(subArchiveEntries()); }
+function hasSubArchive() { return subArchiveEntries().length > 0; }
+
+// ----- Сессия дня -----
+function sessMeta(k) { return getSession()['__' + k]; }
+function setSessMeta(k, v) {
+  const s = getSession();
+  if (v === null || v === undefined) delete s['__' + k]; else s['__' + k] = v;
+  LS.set(sessionKey(), s);
 }
-function ensureSubMeta(id) {
-  const meta = LS.get(SUBS_META_KEY, {}) || {};
-  if (meta[id]) return;
-  const sx = subIndex()[id];
-  if (!sx) return;
-  meta[id] = { name: sx.name, for: sx.forId, uni: !!sx.uni, since: todayISO() };
-  LS.set(SUBS_META_KEY, meta);
+function cardEl(id) { return document.querySelector(`#exList .ex-card[data-id="${id}"]`); }
+function todayProgram() { const v = getTrainingView(); return DAYS[v] ? getProgram(v) : []; }
+function inTodayProgram(id) { return todayProgram().some(e => e.id === id); }
+function hasDataToday(id) { return entryHasData(getExLog(id)[todayISO()]); }
+// Номера записанных подходов (есть повторы хотя бы на одной стороне)
+function recIdx(sets) {
+  const out = [];
+  (sets || []).forEach((s, i) => { if (s && (exportHas(s.r) || exportHas(s.rl) || exportHas(s.rr))) out.push(i); });
+  return out;
+}
+function allSetsLogged(ex, date) {
+  const count = parseTotalSets(ex.sets), sets = getEntrySets(ex.id, date);
+  for (let i = 0; i < count; i++) {
+    const s = sets[i];
+    if (!s) return false;
+    if (ex.unilateral ? !(exportHas(s.rl) && exportHas(s.rr)) : !exportHas(s.r)) return false;
+  }
+  return true;
+}
+function isDoneToday(ex) { return !!ex && (isExComplete(ex) || allSetsLogged(ex, todayISO())); }
+// Очередь — в порядке программы
+function queueIds() { return todayProgram().filter(e => getExSession(e.id).busy && !isDoneToday(e)).map(e => e.id); }
+
+// ----- Порядок тренировки (синхронизируется) -----
+const ORDER_KEY = 'levshub_order';
+function getOrders() { const o = LS.get(ORDER_KEY, {}); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; }
+function getOrder(date) { const o = getOrders()[date]; return (o && Array.isArray(o.ev)) ? o : null; }
+function updOrder(date, fn) {
+  const all = getOrders();
+  const had = !!all[date];
+  const cur = (all[date] && typeof all[date] === 'object') ? all[date] : {};
+  if (!Array.isArray(cur.ev)) cur.ev = [];
+  if (!Array.isArray(cur.done)) cur.done = [];
+  if (!Array.isArray(cur.q)) cur.q = [];
+  if (!cur.day && DAYS[getTrainingView()]) cur.day = getTrainingView();
+  const before = JSON.stringify(cur);
+  fn(cur);
+  if (had && JSON.stringify(cur) === before) return;
+  if (!had && !cur.ev.length && !cur.done.length && !cur.q.length) return; // пустой день не заводим
+  all[date] = cur;
+  LS.set(ORDER_KEY, all);
+}
+function syncOrderQueue() { updOrder(todayISO(), o => { o.q = queueIds(); }); }
+function ordinal(n) { return n + '-м'; }
+// [1, 2, 3] → «1–3-й», [1] → «1-й», [2, 3] → «2–3-й»
+function setsLabel(nums) {
+  const parts = [];
+  for (let i = 0; i < nums.length; i++) {
+    let j = i;
+    while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+    parts.push(i === j ? String(nums[i]) : nums[i] + '–' + nums[j]);
+    i = j;
+  }
+  return parts.join(', ') + '-й';
+}
+// Разбор порядка дня: что сделано не на своём месте, где подходы с перерывом, что не сделано
+const orderInfoCache = {};
+function orderInfo(date) {
+  const o = getOrder(date);
+  if (!o || !o.ev.length) return null;
+  const isT = date === todayISO();
+  const key = JSON.stringify(o) + '|' + (isT ? todayProgram().map(e => isDoneToday(e) ? 1 : 0).join('') : '');
+  if (orderInfoCache[date] && orderInfoCache[date].key === key) return orderInfoCache[date].v;
+  const prog = getProgram(o.day) || [];
+  const progIds = prog.map(e => e.id);
+  const seq = [];
+  o.ev.forEach(ev => { if (progIds.indexOf(ev[0]) >= 0 && seq.indexOf(ev[0]) < 0) seq.push(ev[0]); });
+  // сравниваем с программой только среди сделанных: пропуск упражнения сам по себе порядок не меняет
+  const expected = progIds.filter(id => seq.indexOf(id) >= 0);
+  const res = { day: o.day, seq: seq, out: {}, broken: {}, notDone: [] };
+  seq.forEach((id, k) => { if (expected[k] !== id) res.out[id] = { n: k + 1, after: seq.slice(0, k) }; });
+  seq.forEach(id => {
+    const segs = [];
+    let cur = null;
+    o.ev.forEach((ev, k) => {
+      if (ev[0] === id) {
+        if (!cur) { cur = { sets: [], prev: k > 0 ? o.ev[k - 1][0] : null }; segs.push(cur); }
+        if (cur.sets.indexOf(ev[1] + 1) < 0) cur.sets.push(ev[1] + 1);
+      } else if (cur) cur = null;
+    });
+    if (segs.length > 1) res.broken[id] = segs.map(sg => setsLabel(sg.sets.sort((a, b) => a - b)) + ' ' + (sg.prev ? 'после «' + exNameOf(sg.prev) + '»' : 'в начале')).join(', ');
+  });
+  // «не сделано» — осталось в очереди к концу тренировки (прошлый день или сегодня, когда остальное уже сделано)
+  const doneSet = new Set(o.done || []);
+  const left = (o.q || []).filter(id => !doneSet.has(id) && progIds.indexOf(id) >= 0 && !(isT && isDoneToday(programExById(id))));
+  const finished = !isT || prog.every(e => doneSet.has(e.id) || left.indexOf(e.id) >= 0 || isDoneToday(e));
+  if (left.length && finished) res.notDone = left;
+  orderInfoCache[date] = { key: key, v: res };
+  return res;
+}
+function orderFlag(id, date) {
+  const info = date && orderInfo(date);
+  return !!(info && (info.out[id] || info.broken[id]));
+}
+const ORDER_LEGEND = '- Другой порядок — упражнение сделано не на своём месте; сила может быть ниже или выше из-за утомления.';
+const SUB_ARCH_LEGEND = '- «Архив · замена» — подходы на замене до 30.11.2026, когда тренажёр был занят; в рекорды упражнения не идут.';
+
+// ----- Анимация: кривая, плавная прокрутка, «прожектор», обводка, высота -----
+function reducedMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function cubicBezier(p1x, p1y, p2x, p2y) {
+  const cx = 3 * p1x, bx = 3 * (p2x - p1x) - cx, ax = 1 - cx - bx;
+  const cy = 3 * p1y, by = 3 * (p2y - p1y) - cy, ay = 1 - cy - by;
+  const sx = t => ((ax * t + bx) * t + cx) * t, sy = t => ((ay * t + by) * t + cy) * t, dx = t => (3 * ax * t + 2 * bx) * t + cx;
+  return x => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++) { const e = sx(t) - x; if (Math.abs(e) < 1e-5) break; const d = dx(t); if (Math.abs(d) < 1e-6) break; t -= e / d; }
+    return sy(Math.max(0, Math.min(1, t)));
+  };
+}
+const EASE_OUT = cubicBezier(0.22, 1, 0.36, 1);
+let scrollAnim = null;
+function stopSmoothScroll() {
+  if (!scrollAnim) return;
+  const a = scrollAnim;
+  scrollAnim = null;
+  cancelAnimationFrame(a.raf);
+  a.res();
+}
+function maxScrollY() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+// Своя плавная прокрутка (~600 мс, cubic-bezier(.22,1,.36,1)); касание экрана её останавливает
+function smoothScrollTo(y, dur) {
+  stopSmoothScroll();
+  return new Promise(res => {
+    y = Math.max(0, Math.min(maxScrollY(), y));
+    const y0 = window.scrollY;
+    if (reducedMotion() || Math.abs(y - y0) < 2) { window.scrollTo(0, y); res(); return; }
+    const a = { y0: y0, y: y, t0: performance.now(), dur: dur, res: res, raf: 0 };
+    scrollAnim = a;
+    const step = (now) => {
+      if (scrollAnim !== a) return;
+      const p = Math.min(1, (now - a.t0) / a.dur);
+      window.scrollTo(0, a.y0 + (a.y - a.y0) * EASE_OUT(p));
+      if (p < 1) a.raf = requestAnimationFrame(step);
+      else { scrollAnim = null; res(); }
+    };
+    a.raf = requestAnimationFrame(step);
+  });
+}
+window.addEventListener('touchstart', () => { if (scrollAnim) stopSmoothScroll(); }, { passive: true });
+// Где окажется карточка: под липкой полосой очереди, с небольшим отступом
+function targetScrollY(card) {
+  const bar = document.getElementById('queueBar');
+  const gap = (bar && !bar.hidden ? bar.offsetHeight + 16 : 0) + 14 + (parseFloat(getComputedStyle(document.body).paddingTop) || 0);
+  return Math.max(0, Math.min(maxScrollY(), card.getBoundingClientRect().top + window.scrollY - gap));
+}
+// Содержимое над экраном меняет высоту — держим на месте то, что видно (в iPhone своей «якорной» прокрутки нет)
+function keepAnchor(fn) {
+  let a = null;
+  const cards = document.querySelectorAll('#exList > .ex-card');
+  for (let i = 0; i < cards.length; i++) { if (cards[i].getBoundingClientRect().bottom > 0) { a = cards[i]; break; } }
+  const t0 = a ? a.getBoundingClientRect().top : 0;
+  fn();
+  if (!a || !a.isConnected) return;
+  const d = a.getBoundingClientRect().top - t0;
+  if (Math.abs(d) < 0.5) return;
+  window.scrollBy(0, d);
+  if (scrollAnim) { scrollAnim.y0 += d; scrollAnim.y += d; }
+}
+// Остальные карточки ~1 сек приглушены и чуть размыты, целевая приподнимается
+const spotT = [];
+function spotlight(card) {
+  if (reducedMotion() || !card) return;
+  const list = document.getElementById('exList');
+  spotT.forEach(clearTimeout); spotT.length = 0;
+  list.querySelectorAll('.spot-target, .spot-anim').forEach(c => c.classList.remove('spot-target', 'spot-anim'));
+  card.classList.add('spot-anim', 'spot-target');
+  list.classList.add('spotlight');
+  spotT.push(setTimeout(() => list.classList.remove('spotlight'), 1000));
+  spotT.push(setTimeout(() => card.classList.remove('spot-target'), 1150));
+  spotT.push(setTimeout(() => card.classList.remove('spot-anim'), 1750));
+}
+// Обводка «прорисовывается» по краю карточки (~700 мс), затем остаётся рамкой «сейчас»
+function drawRing(card) {
+  if (!card || !card.isConnected) return;
+  card.querySelectorAll('.now-ring').forEach(r => r.remove());
+  if (reducedMotion()) { card.classList.add('is-now'); return; }
+  card.classList.remove('is-now');
+  const w = card.offsetWidth, h = card.offsetHeight, r = 14, sw = 1.5, ri = r - sw / 2;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'now-ring');
+  svg.setAttribute('width', w); svg.setAttribute('height', h);
+  svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  svg.setAttribute('aria-hidden', 'true');
+  const rect = document.createElementNS(ns, 'rect');
+  rect.setAttribute('x', sw / 2); rect.setAttribute('y', sw / 2);
+  rect.setAttribute('width', w - sw); rect.setAttribute('height', h - sw);
+  rect.setAttribute('rx', ri); rect.setAttribute('ry', ri);
+  const per = 2 * (w - sw + h - sw) - (8 - 2 * Math.PI) * ri;
+  rect.style.strokeDasharray = per;
+  rect.style.strokeDashoffset = per;
+  svg.appendChild(rect);
+  card.appendChild(svg);
+  void rect.getBoundingClientRect();
+  rect.style.transition = 'stroke-dashoffset 700ms cubic-bezier(.22,1,.36,1)';
+  rect.style.strokeDashoffset = '0';
+  setTimeout(() => {
+    if (sessMeta('now') === card.dataset.id) card.classList.add('is-now');
+    svg.style.opacity = '0';
+    setTimeout(() => svg.remove(), 320);
+  }, 720);
+}
+// Подпись «Дальше» над названием — проявляется из размытия
+function showNowLabel(card) {
+  if (!card || !card.isConnected || hasDataToday(card.dataset.id) || sessMeta('now') !== card.dataset.id) return;
+  const meta = card.querySelector('.ex-meta');
+  if (!meta) return;
+  meta.querySelectorAll('.now-label').forEach(l => l.remove());
+  const el = document.createElement('div');
+  el.className = 'now-label' + (reducedMotion() ? '' : ' in');
+  el.textContent = 'Дальше';
+  meta.insertBefore(el, meta.firstChild);
+  if (reducedMotion()) return;
+  void el.offsetWidth;
+  requestAnimationFrame(() => el.classList.remove('in'));
+}
+function hideNowLabel(card) {
+  if (!card) return;
+  card.querySelectorAll('.now-label').forEach(l => {
+    if (reducedMotion()) { l.remove(); return; }
+    l.classList.add('out');
+    setTimeout(() => l.remove(), 300);
+  });
+}
+function clearNowMarks(exceptId) {
+  document.querySelectorAll('#exList .ex-card').forEach(c => {
+    if (c.dataset.id === exceptId) return;
+    c.classList.remove('is-now');
+    c.querySelectorAll('.now-ring').forEach(r => r.remove());
+    hideNowLabel(c);
+  });
+}
+// Смена вида карточки с плавной высотой (~320 мс): старое содержимое гаснет, новое проявляется
+function morphHeight(id, mutate, dur) {
+  dur = dur || 320;
+  return new Promise(res => {
+    const card = cardEl(id);
+    if (!card || reducedMotion()) { mutate(); res(cardEl(id)); return; }
+    const h0 = card.offsetHeight, op0 = getComputedStyle(card).opacity;
+    card.classList.add('morph-out');
+    setTimeout(() => {
+      mutate();
+      const nc = cardEl(id);
+      if (!nc) { res(null); return; }
+      nc.classList.remove('morph-out');
+      const h1 = nc.offsetHeight;
+      nc.style.height = h0 + 'px';
+      nc.style.overflow = 'hidden';
+      nc.style.opacity = op0;
+      nc.classList.add('morph-in');
+      void nc.offsetWidth;
+      nc.style.transition = `height ${dur}ms cubic-bezier(.22,1,.36,1), opacity ${dur}ms ease, background 280ms ease, border-color 280ms ease`;
+      nc.style.height = h1 + 'px';
+      nc.style.opacity = '';
+      setTimeout(() => {
+        nc.style.height = ''; nc.style.overflow = ''; nc.style.transition = '';
+        nc.classList.remove('morph-in');
+        res(nc);
+      }, dur + 30);
+    }, 110);
+  });
 }
 
-// ----- Поиск свободного упражнения -----
-function getBusyFlow() { const f = getSession().__flow; return (f && f.from) ? f : null; }
-function setBusyFlow(f) {
-  const sess = getSession();
-  if (f) sess.__flow = f; else delete sess.__flow;
-  LS.set(sessionKey(), sess);
-}
-function primaryMuscles(ex) {
-  if (!ex) return [];
-  if (ex.isSub) return primaryMuscles(programExById(ex.forId));
-  const w = ex.work || {};
-  const main = Object.keys(w).filter(m => w[m] >= 1);
-  return main.length ? main : Object.keys(w);
-}
-// «Только что сделанное» — упражнение, подходы которого сегодня записаны последними
-function justDoneId(excludeId) {
-  const t = todayISO(), log = getLog();
-  let best = null, bt = 0;
-  Object.keys(log).forEach(id => {
-    if (id === excludeId) return;
-    const e = log[id] && log[id][t];
-    if (entryHasData(e) && (e.t || 0) > bt) { bt = e.t || 0; best = id; }
-  });
-  return best;
-}
-function busyCandidates(fromId) {
-  const program = getProgram(getTrainingView());
-  const from = findExById(fromId);
-  const avoid = new Set(primaryMuscles(from));
-  const last = justDoneId(fromId);
-  if (last) primaryMuscles(findExById(last)).forEach(m => avoid.add(m));
-  let i0 = program.findIndex(e => e.id === fromId);
-  if (i0 < 0 && from && from.isSub) i0 = program.findIndex(e => e.id === from.forId);
-  const order = i0 >= 0 ? program.slice(i0 + 1).concat(program.slice(0, i0)) : program.slice();
-  return order.filter(e => {
-    if (e.id === fromId) return false;
-    const st = getExSession(e.id);
-    if (st.busy || st.collapsed || isExComplete(e)) return false;
-    return !primaryMuscles(e).some(m => avoid.has(m));
-  });
-}
-let goToastTimer = null;
-function showGoToast(text, id) {
-  const el = document.getElementById('goToast');
-  document.getElementById('goToastText').textContent = text;
-  el.dataset.id = id || '';
-  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-  clearTimeout(goToastTimer);
-  goToastTimer = setTimeout(() => el.classList.remove('show'), 3200);
-}
-// Плавно прокрутить к карточке и подсветить пульсацией ~2.7 сек
-function goToCard(id, text) {
-  const card = document.querySelector(`.ex-card[data-id="${id}"]`);
-  if (card) {
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    card.classList.remove('go-pulse'); void card.offsetWidth; card.classList.add('go-pulse');
-    setTimeout(() => card.classList.remove('go-pulse'), 2800);
+// ----- Липкая полоса «Очередь: …» -----
+let queueBarT = null;
+function renderQueueBar() {
+  const bar = document.getElementById('queueBar');
+  if (!bar) return;
+  const q = DAYS[getTrainingView()] ? queueIds() : [];
+  clearTimeout(queueBarT);
+  if (!q.length) {
+    if (bar.hidden) return;
+    bar.classList.remove('show');
+    queueBarT = setTimeout(() => {
+      if (DAYS[getTrainingView()] && queueIds().length) return;
+      keepAnchor(() => { bar.hidden = true; });
+    }, reducedMotion() ? 200 : 300);
+    return;
   }
-  if (text) showGoToast(text, id);
+  bar.querySelector('.qb-list').innerHTML = q.map(id => `<button type="button" data-q="${id}">${escHtml(exNameOf(id))}</button>`).join('<span class="qb-sep">·</span>');
+  if (bar.hidden) {
+    keepAnchor(() => { bar.hidden = false; });
+    void bar.offsetWidth;
+  }
+  bar.classList.add('show');
 }
-document.getElementById('goToast').addEventListener('click', () => {
-  const id = document.getElementById('goToast').dataset.id;
-  if (id) goToCard(id);
+document.getElementById('queueBar').addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-q]');
+  const card = b && cardEl(b.dataset.q);
+  if (card) smoothScrollTo(targetScrollY(card), 600);
 });
-// Показать карточку замены сразу под X (и под уже показанными заменами X)
-function ensureSubCard(subId, xId) {
-  const have = document.querySelector(`.ex-card[data-id="${subId}"]`);
-  if (have) return have;
-  const sx = subExercise(subId);
-  let after = document.querySelector(`.ex-card[data-id="${xId}"]`);
-  if (!sx || !after) return null;
-  while (after.nextElementSibling && after.nextElementSibling.dataset && after.nextElementSibling.dataset.for === xId) after = after.nextElementSibling;
-  const card = buildExCard(sx);
-  card.classList.add('sub-in');
-  after.after(card);
-  bindCardHandlers(card);
-  setTimeout(() => card.classList.remove('sub-in'), 420);
-  return card;
+
+// ----- Нижняя карточка «Вернись к …» (стекло) -----
+let sheetState = null;
+function sheetLineHtml(k, name) { return `<div class="ns-line"><div class="ns-k">${escHtml(k)}</div><div class="ns-name">${escHtml(name)}</div></div>`; }
+function sheetEl() { return document.getElementById('nextSheet'); }
+function sheetOpen() { const sh = sheetEl(); return !sh.hidden && sh.classList.contains('show'); }
+function sheetButtons(kind) {
+  const sh = sheetEl();
+  sh.dataset.kind = kind;
+  sh.querySelector('.ns-go').hidden = kind !== 'return';
+  sh.querySelector('.ns-busy').hidden = kind !== 'return';
+  sh.querySelector('.ns-ok').hidden = kind === 'return';
 }
-// Перерисовать прежнюю и новую подсвеченные карточки
-function refreshFlowCards(prevId, nextId) {
-  if (prevId && prevId !== nextId) {
-    const pc = document.querySelector(`.ex-card[data-id="${prevId}"]`);
-    const pex = findExById(prevId);
-    if (pc && pex && pex.isSub && !entryHasData(getExLog(prevId)[todayISO()])) {
-      pc.classList.add('sub-out');
-      setTimeout(() => pc.remove(), 260);
-    } else if (pc) rerenderCard(prevId);
-  }
-  if (nextId && document.querySelector(`.ex-card[data-id="${nextId}"]`)) rerenderCard(nextId);
+function openSheet(kind, k, name) {
+  const sh = sheetEl();
+  if (sheetOpen()) { swapSheetText(k, name); sheetButtons(kind); return; }
+  document.getElementById('nsMsg').innerHTML = sheetLineHtml(k, name);
+  sheetButtons(kind);
+  sh.classList.remove('flying');
+  sh.hidden = false;
+  sh.setAttribute('aria-hidden', 'false');
+  void sh.offsetWidth;
+  sh.classList.add('show');
 }
-function busyNext() {
-  const flow = getBusyFlow();
-  if (!flow) return;
-  const prev = flow.target;
-  const from = findExById(flow.from);
-  const cands = busyCandidates(flow.from);
-  if (cands.length) {
-    flow.target = cands[0].id; flow.kind = 'prog';
-    setBusyFlow(flow);
-    refreshFlowCards(prev, flow.target);
-    setTimeout(() => goToCard(flow.target, 'Иди сюда: ' + cands[0].name), 60);
+function hideSheet() {
+  const sh = sheetEl();
+  sheetState = null;
+  if (sh.hidden) return;
+  sh.classList.remove('show');
+  sh.setAttribute('aria-hidden', 'true');
+  setTimeout(() => { if (!sh.classList.contains('show')) sh.hidden = true; }, 440);
+}
+// Смена текста внутри: старое уходит вверх, новое приходит снизу — сама карточка не закрывается
+function swapSheetText(k, name) {
+  const msg = document.getElementById('nsMsg');
+  msg.querySelectorAll('.ns-line.out').forEach(l => l.remove());
+  const old = msg.querySelector('.ns-line');
+  msg.insertAdjacentHTML('beforeend', sheetLineHtml(k, name));
+  const fresh = msg.lastElementChild;
+  if (reducedMotion()) { if (old) old.remove(); return; }
+  fresh.classList.add('in');
+  if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 320); }
+  setTimeout(() => fresh.classList.remove('in'), 380);
+}
+function showReturnSheet(list) {
+  sheetState = { kind: 'return', list: list, idx: 0 };
+  openSheet('return', 'Вернись к', exNameOf(list[0]));
+}
+function showLeftSheet(q) {
+  sheetState = { kind: 'left' };
+  openSheet('left', 'Остались', q.map(exNameOf).join(' · ') + '. Жди первое');
+}
+document.querySelector('#nextSheet .ns-busy').addEventListener('click', () => {
+  if (!sheetState || sheetState.kind !== 'return') return;
+  sheetState.idx++;
+  if (sheetState.idx < sheetState.list.length) {
+    swapSheetText('Вернись к', exNameOf(sheetState.list[sheetState.idx]));
     return;
   }
-  const subs = getSubs(flow.from);
-  if (!subs.length) {
-    flow.target = null; flow.kind = null;
-    setBusyFlow(flow);
-    refreshFlowCards(prev, null);
-    showGoToast('Свободных нет, замен для «' + (from ? from.name : '') + '» нет — добавь их кнопкой ⇄', flow.from);
-    return;
-  }
-  const i = (((flow.subIdx || 0) % subs.length) + subs.length) % subs.length;
-  const sx = subs[i];
-  flow.subIdx = i; flow.target = sx.id; flow.kind = 'sub';
-  setBusyFlow(flow);
-  ensureSubCard(sx.id, flow.from);
-  refreshFlowCards(prev, sx.id);
-  setTimeout(() => goToCard(sx.id, 'Замена: ' + sx.name), 60);
+  // очередь кончилась — шаг 2 (или «Остались» прямо в этой же карточке)
+  const p = programPick();
+  if (p && p.left) { showLeftSheet(p.left); return; }
+  hideSheet();
+  if (p) focusExercise(p.id); else { setSessMeta('now', null); clearNowMarks(null); }
+});
+document.querySelector('#nextSheet .ns-go').addEventListener('click', () => {
+  if (!sheetState || sheetState.kind !== 'return') return;
+  const id = sheetState.list[sheetState.idx];
+  sheetState = null;
+  returnTo(id, true);
+});
+document.querySelector('#nextSheet .ns-ok').addEventListener('click', hideSheet);
+// Плашка «убрано · вернуть» внизу — карточка «Вернись к» приподнимается над ней
+(function () {
+  const toast = document.getElementById('undoToast'), wrap = document.getElementById('nsWrap');
+  if (!toast || !wrap || !window.MutationObserver) return;
+  new MutationObserver(() => wrap.classList.toggle('lift', toast.classList.contains('show')))
+    .observe(toast, { attributes: true, attributeFilter: ['class'] });
+})();
+
+// Карточка «Вернись к» перетекает в саму карточку упражнения (~450 мс)
+function flySheetTo(card, y) {
+  const sh = sheetEl();
+  if (reducedMotion() || !sh.animate || sh.hidden) { hideSheet(); return Promise.resolve(); }
+  const s = sh.getBoundingClientRect(), c = card.getBoundingClientRect();
+  const finalTop = c.top - (y - window.scrollY);
+  const dx = c.left - s.left, dy = finalTop - s.top, sx = c.width / s.width, sy = Math.max(0.2, c.height / s.height);
+  sh.classList.add('flying');
+  sh.style.transformOrigin = '0 0';
+  card.classList.add('fly-in');
+  setTimeout(() => card.classList.remove('fly-in'), 380);
+  const anim = sh.animate([
+    { transform: 'translate(0px, 0px) scale(1, 1)', opacity: 1 },
+    { offset: 0.7, opacity: 0.9 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0 }
+  ], { duration: 450, delay: 120, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+  return new Promise(res => {
+    anim.onfinish = () => {
+      sh.classList.remove('show');
+      sh.hidden = true;
+      sh.setAttribute('aria-hidden', 'true');
+      anim.cancel();
+      sh.style.transformOrigin = '';
+      sh.classList.remove('flying');
+      res();
+    };
+  });
 }
+
+// ----- Переход к упражнению -----
+function focusExercise(id) {
+  hideSheet();
+  clearNowMarks(id);
+  setSessMeta('now', id);
+  const go = (card) => {
+    if (!card) return;
+    spotlight(card);
+    smoothScrollTo(targetScrollY(card), 600);
+    setTimeout(() => { drawRing(card); showNowLabel(card); }, 280);
+  };
+  const card = cardEl(id);
+  if (!card) return;
+  if (card.classList.contains('collapsed') || card.classList.contains('is-queued')) {
+    morphHeight(id, () => {
+      setExSession(id, { collapsed: false, busy: false });
+      rerenderCard(id);
+    }).then(go);
+  } else go(card);
+}
+// Вернуться к упражнению из очереди («Иду», «освободился», тап по строке очереди)
+function returnTo(id, fromSheet) {
+  closeNumpad();
+  if (!cardEl(id)) { hideSheet(); return; }
+  setExSession(id, { busy: false, collapsed: false });
+  setSessMeta('now', id);
+  syncOrderQueue();
+  clearNowMarks(id);
+  const finish = (card) => {
+    if (!card) { hideSheet(); return; }
+    renderQueueBar();
+    const y = targetScrollY(card);
+    spotlight(card);
+    const fly = fromSheet ? flySheetTo(card, y) : (hideSheet(), Promise.resolve());
+    smoothScrollTo(y, 600);
+    fly.then(() => { drawRing(card); showNowLabel(card); });
+  };
+  if (fromSheet) finish(rerenderCard(id)); // строка очереди раскрывается сразу — её место займёт перелетающая карточка
+  else morphHeight(id, () => rerenderCard(id)).then(finish);
+}
+// Правило «что дальше»
+function runNext(trigger) {
+  if (!DAYS[getTrainingView()]) return;
+  const last = sessMeta('last');
+  const lm = last ? mainOf(last) : null;
+  if (trigger === 'done') {
+    const qc = queueIds().filter(id => mainOf(id) !== lm);
+    if (qc.length) { showReturnSheet(qc); return; }
+  }
+  programStep();
+}
+function programPick() {
+  const last = sessMeta('last');
+  const lm = last ? mainOf(last) : null;
+  const q = queueIds();
+  const cands = todayProgram().filter(e => !isDoneToday(e) && q.indexOf(e.id) < 0);
+  if (!cands.length) return q.length ? { left: q } : null;
+  const qm = new Set(q.map(mainOf));
+  return { id: (cands.find(e => mainOf(e.id) !== lm && !qm.has(mainOf(e.id))) || cands[0]).id };
+}
+function programStep() {
+  const p = programPick();
+  if (!p) { hideSheet(); setSessMeta('now', null); clearNowMarks(null); return; }
+  if (p.left) { showLeftSheet(p.left); return; }
+  focusExercise(p.id);
+}
+
+// ----- «Занят» / «Освободился» -----
 function onBusy(id) {
   closeNumpad();
-  const old = getBusyFlow();
-  setExSession(id, { busy: true });
-  setBusyFlow({ from: id, target: null, kind: null, subIdx: 0 });
-  if (old && old.target && old.target !== id) refreshFlowCards(old.target, null);
-  rerenderCard(id);
-  busyNext();
+  if (!inTodayProgram(id)) return;
+  hideSheet();
+  setExSession(id, { busy: true, collapsed: false });
+  if (sessMeta('now') === id) setSessMeta('now', null);
+  syncOrderQueue();
+  renderQueueBar();
+  morphHeight(id, () => rerenderCard(id)).then(() => runNext('busy'));
 }
-function onAlsoBusy(id) {
-  const flow = getBusyFlow();
-  if (!flow || flow.target !== id) return;
-  closeNumpad();
-  if (flow.kind === 'sub') { flow.subIdx = (flow.subIdx || 0) + 1; setBusyFlow(flow); }
-  else setExSession(id, { busy: true }); // этот тренажёр тоже занят — пометка «вернуться позже»
-  busyNext();
+function onFree(id) { returnTo(id, false); }
+
+// ----- «Сделано» -----
+const doneWait = new Set();
+let doneTimer = null;
+function scheduleDoneCheck(id) {
+  doneWait.add(id);
+  clearTimeout(doneTimer);
+  doneTimer = setTimeout(flushDoneCheck, 900);
 }
-function onFree(id) {
-  closeNumpad();
-  setExSession(id, { busy: false });
-  const flow = getBusyFlow();
-  const ex = findExById(id);
-  if (flow && flow.from === id) {
-    setBusyFlow(null);
-    renderTraining();
-    setTimeout(() => goToCard(id, 'Освободился: ' + (ex ? ex.name : '')), 60);
-  } else {
-    rerenderCard(id);
+// Пока открыта цифровая клавиатура (вводишь повторы, ставишь RIR) — не дёргаем; проверим, когда закроется
+function flushDoneCheck() {
+  if (!doneWait.size || numpadEl.classList.contains('show')) return;
+  clearTimeout(doneTimer);
+  const ids = Array.from(doneWait);
+  doneWait.clear();
+  ids.forEach(checkDone);
+}
+// true — упражнение только что стало «сделано» (карточка сворачивается здесь)
+function checkDone(id) {
+  const ex = programExById(id);
+  if (!ex || !inTodayProgram(id)) return false;
+  const done = (sessMeta('done') || []).slice();
+  const isDone = isDoneToday(ex), was = done.indexOf(id) >= 0;
+  if (isDone && !was) {
+    const nowId = sessMeta('now');
+    // уже сам перешёл к другому и пишешь его — подсказку «что дальше» не показываем
+    const movedOn = !!(nowId && nowId !== id && hasDataToday(nowId));
+    done.push(id);
+    setSessMeta('done', done);
+    setSessMeta('last', id);
+    if (nowId === id) setSessMeta('now', null);
+    const total = parseTotalSets(ex.sets);
+    setExSession(id, ex.unilateral ? { setsDoneL: total, setsDoneR: total, busy: false } : { setsDone: total, busy: false });
+    updOrder(todayISO(), o => { if (o.done.indexOf(id) < 0) o.done.push(id); o.q = queueIds(); });
+    renderQueueBar();
+    updateSessionBar();
+    const card = cardEl(id);
+    const tick = (c) => {
+      const t = c && c.querySelector('.cs-tick');
+      if (t && !reducedMotion()) { t.classList.remove('draw'); void t.getBoundingClientRect(); t.classList.add('draw'); }
+    };
+    const after = () => { if (!movedOn) setTimeout(() => runNext('done'), reducedMotion() ? 0 : 320); };
+    if (card && !card.classList.contains('collapsed')) {
+      card.classList.remove('is-now');
+      morphHeight(id, () => {
+        if (ex.unilateral) { animateLegBadge(id, 'L'); animateLegBadge(id, 'R'); } else animateBadgeUpdate(id);
+        collapseCard(id, true);
+      }).then(c => { tick(c); after(); });
+    } else { if (card) card.classList.remove('is-now'); tick(card); after(); }
+    return true;
   }
+  if (!isDone && was) {
+    done.splice(done.indexOf(id), 1);
+    setSessMeta('done', done);
+    updOrder(todayISO(), o => { o.done = o.done.filter(x => x !== id); });
+    updateSessionBar();
+  }
+  return false;
+}
+// Подходы записаны (из commitSets, только за сегодня): порядок, «сейчас», проверка «сделано»
+function onSetsLogged(id, before, after) {
+  if (!inTodayProgram(id)) return;
+  const had = recIdx(before), now = recIdx(after);
+  const added = now.filter(i => had.indexOf(i) < 0);
+  if (added.length) {
+    updOrder(todayISO(), o => {
+      added.forEach(i => { if (!o.ev.some(ev => ev[0] === id && ev[1] === i)) o.ev.push([id, i, Date.now()]); });
+    });
+    const c = cardEl(id);
+    // сам открыл другое упражнение и пишешь — принимаем без вопросов
+    if (sessMeta('now') !== id) {
+      setSessMeta('now', id);
+      clearNowMarks(id);
+      if (c) c.classList.add('is-now');
+      hideSheet();
+    }
+    hideNowLabel(c);
+    if (getExSession(id).busy) { setExSession(id, { busy: false }); syncOrderQueue(); renderQueueBar(); }
+  }
+  scheduleDoneCheck(id);
 }
 
-// ----- Настройка замен упражнения: добавить, удалить, порядок -----
-function openSubsEditor(xId) {
-  const x = programExById(xId);
-  if (!x) return;
-  let draft = getSubs(xId).map(sx => ({ id: sx.id, name: sx.name, uni: !!sx.uni }));
-  openModal(`
-    <div class="modal-head">
-      <div class="t">замены</div>
-      <button class="x" onclick="closeModal()"><i class="ti ti-x"></i></button>
-    </div>
-    <div class="note-ex">${escHtml(x.num + '. ' + x.name)} — если тренажёр занят. Сверху вниз — порядок, в котором замены предлагаются.</div>
-    <div class="subs-list" id="subsList"></div>
-    <button type="button" class="btn btn-ghost btn-full" id="subsAdd">+ добавить замену</button>
-    <div class="url-msg">«3+3» — по одной стороне. Удалённая замена пропадёт из списка, её записи останутся в истории.</div>
-    <div class="url-actions">
-      <button type="button" class="btn btn-ghost" id="subsReset">стандартные</button>
-      <button type="button" class="btn btn-red grow" id="subsSave">сохранить</button>
-    </div>
-  `);
-  document.getElementById('modalBox').classList.add('url-sheet');
-  const listEl = document.getElementById('subsList');
-  const readInputs = () => listEl.querySelectorAll('.subs-row').forEach(row => {
-    const d = draft[+row.dataset.i];
-    if (!d) return;
-    d.name = row.querySelector('.subs-name').value;
-    d.uni = row.querySelector('.subs-uni input').checked;
-  });
-  const paint = () => {
-    listEl.innerHTML = draft.length ? draft.map((d, i) => `
-      <div class="subs-row" data-i="${i}">
-        <input class="url-input subs-name" value="${escHtml(d.name)}" placeholder="название" autocomplete="off">
-        <label class="subs-uni"><input type="checkbox"${d.uni ? ' checked' : ''}>3+3</label>
-        <button type="button" data-act="up" aria-label="выше"${i === 0 ? ' disabled' : ''}>↑</button>
-        <button type="button" data-act="down" aria-label="ниже"${i === draft.length - 1 ? ' disabled' : ''}>↓</button>
-        <button type="button" data-act="del" aria-label="удалить">✕</button>
-      </div>`).join('') : '<div class="sleep-empty">замен нет — добавь</div>';
-  };
-  paint();
-  listEl.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('button[data-act]');
-    if (!b) return;
-    readInputs();
-    const i = +b.closest('.subs-row').dataset.i;
-    if (b.dataset.act === 'up' && i > 0) { const t = draft[i - 1]; draft[i - 1] = draft[i]; draft[i] = t; }
-    else if (b.dataset.act === 'down' && i < draft.length - 1) { const t = draft[i + 1]; draft[i + 1] = draft[i]; draft[i] = t; }
-    else if (b.dataset.act === 'del') draft.splice(i, 1);
-    paint();
-  });
-  document.getElementById('subsAdd').addEventListener('click', () => {
-    readInputs();
-    draft.push({ id: 'sub_' + xId + '_u' + Date.now().toString(36), name: '', uni: !!x.unilateral });
-    paint();
-    const ins = listEl.querySelectorAll('.subs-name');
-    if (ins.length) setTimeout(() => { try { ins[ins.length - 1].focus(); } catch (e) {} }, 50);
-  });
-  document.getElementById('subsReset').addEventListener('click', () => { draft = defaultSubs(xId); paint(); });
-  document.getElementById('subsSave').addEventListener('click', () => {
-    readInputs();
-    const list = draft.map(d => ({ id: d.id, name: String(d.name || '').trim(), uni: !!d.uni })).filter(d => d.name);
-    setSubs(xId, list);
-    // у замен с подходами обновляем название и «3+3» — история остаётся под тем же id
-    const meta = LS.get(SUBS_META_KEY, {}) || {};
-    let mc = false;
-    list.forEach(d => { if (meta[d.id] && (meta[d.id].name !== d.name || !!meta[d.id].uni !== d.uni)) { meta[d.id].name = d.name; meta[d.id].uni = d.uni; mc = true; } });
-    if (mc) LS.set(SUBS_META_KEY, meta);
-    closeModal();
-    renderTraining();
-  });
+// ----- v8.3 (30.11.2026): «занят» v2 — копия данных перед обновлением -----
+// Данные не меняются: замены убраны из интерфейса, их подходы (если есть) остаются под своими id и видны в архиве.
+const V83_BACKUP_KEY = 'levshub_backup_v83';
+function backupV83() {
+  if (LS.getRaw('levshub_mig_v83')) return;
+  try {
+    if (localStorage.getItem(V83_BACKUP_KEY) === null) {
+      const json = JSON.stringify({ created: new Date().toISOString(), app: "lev'shub", keys: collectAllData(false) });
+      localStorage.setItem(V83_BACKUP_KEY, json);
+      if (localStorage.getItem(V83_BACKUP_KEY) !== json) return;
+    }
+    localStorage.setItem('levshub_mig_v83', todayISO());
+  } catch (e) {
+    console.error('[levshub] резервная копия v8.3 не записана', e);
+  }
 }
 
 // ================= ЗАМЕРЫ (v8.2, с 29.11.2026) =================
@@ -6217,6 +6624,8 @@ function closeNumpad() {
     activeNpInput.classList.remove('np-active');
     activeNpInput = null;
   }
+  // «занят» v2: подходы записаны, клавиатура закрылась — проверить «сделано»
+  setTimeout(flushDoneCheck, 180);
 }
 
 function npFireInput(input) {
@@ -7064,7 +7473,7 @@ function initCloud() {
 // данные придут из облака уже в новом виде. Ставим отметки, чтобы переносы не наплодили пустых записей.
 const FRESH_DEVICE = ['levshub_workout', 'levshub_workout_A', 'levshub_workout_B', LOG_KEY].every(k => localStorage.getItem(k) === null);
 if (FRESH_DEVICE) {
-  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82'].forEach(k => {
+  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83'].forEach(k => {
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, todayISO()); } catch (e) {}
   });
 } else {
@@ -7080,6 +7489,7 @@ if (FRESH_DEVICE) {
   backupV81b(); // v8.1 (24.11): копия данных перед сменой отдыха и диапазонов
   migrateV81c(); // v8.1 (25.11): копия данных, тренировка 25.11 в журнал тяги одной рукой
   migrateV82(); // v8.2: копия данных, прошлые замеры 05.11 · 10.11 · 29.11 во вкладку «Замеры»
+  backupV83(); // v8.3: копия данных перед «занят» v2 (замены убраны из интерфейса, очередь)
 }
 runSplash();
 const initialPreset = loadTimerPreset();
