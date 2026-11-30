@@ -5245,8 +5245,10 @@ document.getElementById('sleepCopyBtn').addEventListener('click', copySleep);
 // Правило «что дальше» (после «сделано» и после «занят»):
 //   1) очередь в порядке программы, кроме той же главной мышцы, что у только что сделанного →
 //      «Вернись к: …» (Иду / Ещё занят — следующий из очереди). После «занят» этот шаг пропускается.
-//   2) следующее несделанное по программе, которого нет в очереди; пропускаем ту же главную мышцу, что у только
-//      что сделанного, и мышцы упражнений из очереди (подходят только пропущенные — берём первое из них).
+//   2) следующее несделанное по программе, которого нет в очереди; пропускаем, если его главная мышца — та же,
+//      что у только что сделанного, или совпадает с главной мышцей / помощником любого упражнения в очереди
+//      (v2.1, 30.11.2026). Подходят только пропущенные — первое, чья главная мышца не как у упражнений
+//      в очереди; таких нет — просто первое.
 //   3) остались только занятые — «Остались: … Жди первое», на каждом в очереди — «освободился».
 // Сам начал записывать другое упражнение — принимаем без вопросов, порядок записывается.
 // Сессия дня (levshub_session_<дата>, в облако не идёт): busy — в очереди; __now — «сейчас»;
@@ -5267,6 +5269,14 @@ const MAIN_MUSCLE = {
   prone_leg_curl: 'hamstrings', calf_raise: 'calves', hip_abduction: 'glute_med', leg_extension_finisher: 'quads',
   decline_crunch_legs: 'abs'
 };
+// Мышцы-помощники (v2.1): упражнение в очереди «бережёт» и их — следующим не ставим то, что их нагружает
+const HELPER_MUSCLES = {
+  incline_chest_press: ['front_delts', 'triceps'], shoulder_press: ['triceps', 'mid_delts'], pec_fly: ['front_delts'],
+  lat_pulldown: ['biceps', 'rear_delts', 'forearms'], low_row: ['biceps', 'rear_delts', 'forearms'],
+  incline_db_curl: ['forearms'], preacher_curl: ['forearms'], reverse_cable_curl: ['biceps'], shrugs: ['forearms'],
+  hip_thrust: ['hamstrings', 'adductors']
+};
+function helpersOf(id) { return HELPER_MUSCLES[id] || []; }
 function programExById(id) {
   return trainingA.find(e => e.id === id) || trainingB.find(e => e.id === id) || trainingC.find(e => e.id === id) || null;
 }
@@ -5775,7 +5785,11 @@ function programPick() {
   const cands = todayProgram().filter(e => !isDoneToday(e) && q.indexOf(e.id) < 0);
   if (!cands.length) return q.length ? { left: q } : null;
   const qm = new Set(q.map(mainOf));
-  return { id: (cands.find(e => mainOf(e.id) !== lm && !qm.has(mainOf(e.id))) || cands[0]).id };
+  const qBusy = new Set(qm);
+  q.forEach(id => helpersOf(id).forEach(m => qBusy.add(m)));
+  const pick = cands.find(e => mainOf(e.id) !== lm && !qBusy.has(mainOf(e.id))) ||
+    cands.find(e => !qm.has(mainOf(e.id))) || cands[0];
+  return { id: pick.id };
 }
 function programStep() {
   const p = programPick();
