@@ -2275,6 +2275,11 @@ const TECH_NECK_EXTENSION = `
   <p>Лёжа на животе, голова за краем скамьи, блин на затылке на полотенце или упряжь; те же правила.</p>
   <p><b>Те же правила:</b> первые 2 недели за 1–2 повтора до отказа; дышать, без рывков; острая боль, покалывание или головокружение — стоп.</p>
 `;
+// Шея в стороны (с 01.12.2026)
+const TECH_NECK_LATERAL = `
+  <h4>Заметки по технике</h4>
+  <p>Лёжа на боку, голова свисает с края скамьи, блин над ухом через полотенце, держишь верхней рукой. Ухо вниз к полу → ухо к верхнему плечу, по 1–2 сек, без рывков. Начни легче, чем кажется.</p>
+`;
 const TECH_SEATED_LEG_CURL = `
   <h4>Заметки по технике</h4>
   <ul>
@@ -2297,9 +2302,9 @@ const trainingA = [
   { id: 'overhead_cable_extension', num: 7, name: 'разгибание из-за головы на блоке', sub: 'Overhead Cable Extension', sets: '3×5-9', rest: 120, tech: TECH_OVERHEAD_EXT, work: { triceps: 1 }, url: 'https://www.youtube.com/shorts/0IM1J_GmQ34?feature=share' },
   // Икры в Push (с кофеином) — отдельная карточка со своей историей; икры в Legs — calf_raise
   { id: 'calf_raise_push', num: 8, name: 'подъёмы на икры · push', sub: 'Calf Raise', sets: '3+3×6-10', rest: 60, unilateral: true, work: { calves: 1 }, url: 'https://www.youtube.com/shorts/4rfJPBk2yuM?feature=share' },
-  // С 30.11.2026 (v8.2): шея — в конце Push
-  { id: 'neck_flexion', num: 9, name: 'сгибание шеи лёжа', sub: 'Neck Flexion', sets: '2×8-12', rest: 120, hint: 'лёжа на спине, голова за краем скамьи, блин на лбу на сложенном полотенце; первые 2 недели за 1–2 повтора до отказа; дышать, без рывков; острая боль, покалывание или головокружение — стоп.', tech: TECH_NECK_FLEXION, work: { neck_flex: 1 }, url: '' },
-  { id: 'neck_extension', num: 10, name: 'разгибание шеи лёжа', sub: 'Neck Extension', sets: '2×8-12', rest: 120, hint: 'лёжа на животе, голова за краем скамьи, блин на затылке на полотенце или упряжь; те же правила.', tech: TECH_NECK_EXTENSION, work: { neck_ext: 1 }, url: '' }
+  // С 30.11.2026 (v8.2): шея — в конце Push; с 01.12.2026 — по 3 подхода (тот же id — история на месте)
+  { id: 'neck_flexion', num: 9, name: 'сгибание шеи лёжа', sub: 'Neck Flexion', sets: '3×8-12', rest: 120, hint: 'лёжа на спине, голова за краем скамьи, блин на лбу на сложенном полотенце; первые 2 недели за 1–2 повтора до отказа; дышать, без рывков; острая боль, покалывание или головокружение — стоп.', tech: TECH_NECK_FLEXION, work: { neck_flex: 1 }, url: '' },
+  { id: 'neck_extension', num: 10, name: 'разгибание шеи лёжа', sub: 'Neck Extension', sets: '3×8-12', rest: 120, hint: 'лёжа на животе, голова за краем скамьи, блин на затылке на полотенце или упряжь; те же правила.', tech: TECH_NECK_EXTENSION, work: { neck_ext: 1 }, url: '' }
 ];
 const trainingB = [
   { id: 'lat_pulldown', num: 1, name: 'тяга верхнего блока', sub: 'Lat Pulldown', sets: '3×5-9', rest: 180, work: { back: 1, rear_delts: 0.5, biceps: 0.5 }, url: 'https://m.youtube.com/shorts/ViA3Ws4Ezak?feature=share' },
@@ -2315,7 +2320,9 @@ const trainingB = [
   { id: 'wrist_curl', num: 7, name: 'сгибание запястий', sub: 'Wrist Curl', sets: '2×6-10', rest: 120, work: { forearms: 1 }, url: 'https://youtu.be/qMtmHwaCmYI?t=16' },
   { id: 'reverse_cable_curl', num: 8, name: 'обратный подъём на блоке', sub: 'Reverse Cable Curl', sets: '3×6-10', rest: 120, work: { forearms: 1, biceps: 0.5 }, url: 'https://www.youtube.com/shorts/KY_c3LkPZa8?feature=share' },
   // С 24.11.2026 (v8.1)
-  { id: 'shrugs', num: 9, name: 'шраги', sub: 'Shrugs · гантели или Смит', sets: '3×6-10', rest: 120, hint: 'Пауза 1 сек наверху, плечи к ушам, без вращения', work: { traps: 1 }, url: '' }
+  { id: 'shrugs', num: 9, name: 'шраги', sub: 'Shrugs · гантели или Смит', sets: '3×6-10', rest: 120, hint: 'Пауза 1 сек наверху, плечи к ушам, без вращения', work: { traps: 1 }, url: '' },
+  // С 01.12.2026: шея в стороны — в конце Pull
+  { id: 'neck_lateral_flexion', num: 10, name: 'наклоны шеи в стороны', sub: 'Neck Lateral Flexion', sets: '3+3×8-12', rest: 60, unilateral: true, tech: TECH_NECK_LATERAL, work: { neck_lat: 1 }, url: '' }
 ];
 const trainingC = [
   // С 24.11.2026 (v8.1): жим ногами — в архиве со всей историей
@@ -2357,7 +2364,7 @@ const MUSCLE_ROWS = [
   { label: 'Спина · задние дельты', muscles: ['back', 'rear_delts'], was: '12 · 12' },
   { label: 'Бицепс · предплечья', muscles: ['biceps', 'forearms'], was: '21 · 12' },
   { label: 'Трапеции', muscles: ['traps'], was: '4' },
-  { label: 'Шея: сгибатели · разгибатели', muscles: ['neck_flex', 'neck_ext'], was: '0 · 0' },
+  { label: 'Шея: сгибатели · разгибатели · в стороны (на сторону)', muscles: ['neck_flex', 'neck_ext', 'neck_lat'], was: '0 · 0 · 0' },
   { label: 'Пресс', muscles: ['abs'], was: '12' },
   { label: 'Квадрицепс · бицепс бедра', muscles: ['quads', 'hamstrings'], was: '6 · 12' },
   { label: 'Ягодичные', muscles: ['glutes'], was: '9' },
@@ -4893,7 +4900,7 @@ function allExOrdered() {
   subArchiveEntries().forEach(add);
   return list;
 }
-function dayExport(date) {
+function dayExport(date, orderLabel) {
   const items = allExOrdered().filter(ex => { const e = getExLog(ex.id)[date]; return entryHasData(e) && !e.nodate; });
   // какой это был день — программа, к которой относится больше упражнений
   let best = null, bestN = 0;
@@ -4905,11 +4912,16 @@ function dayExport(date) {
   const head = '## ' + fmtDayFull(date) + ' · ' + isoWeekday(date) + (best ? ' · ' + DAYS[best].title : '') +
     (imp ? ' (из старых записей — дата примерная)' : '') + (isAltGym(date) ? ' · другой зал (в рекорд не идёт)' : '');
   const oi = orderInfo(date);
-  return head + '\n' + items.map(ex => {
-    // «занят» v2: не на своём месте — «3-м, после: …»; подходы вразбивку — «с перерывом»
-    const o = oi && oi.out[ex.id], br = oi && oi.broken[ex.id];
+  // порядок отличался от программы — сразу под заголовком фактический порядок (по первому записанному подходу)
+  const seqLine = oi && oi.changed ? (orderLabel || 'Порядок сегодня') + ': ' + oi.seq.map((id, k) => (k + 1) + ') ' + exNameOf(id)).join(' ') + '\n' : '';
+  return head + '\n' + seqLine + items.map(ex => {
+    // «занят» v2: не на своём месте — «3-м (по программе 1-м), после: …»; «был занят → сделал позже»;
+    // подходы вразбивку — «с перерывом»
+    const o = oi && oi.out[ex.id], br = oi && oi.broken[ex.id], bl = !!(oi && oi.busyLater[ex.id]);
+    const marks = (o ? ordinal(o.n) + ' (по программе ' + ordinal(o.prog) + ')' + (o.after.length ? ', после: ' + o.after.map(exNameOf).join(', ') : '') : '') +
+      (bl ? (o ? '; ' : '') + 'был занят → сделал позже' : '');
     return '- ' + capFirst(ex.name) + (ex.isSubArch ? ' (' + ex.sub + ')' : '') +
-      (o ? ' — ' + ordinal(o.n) + (o.after.length ? ', после: ' + o.after.map(exNameOf).join(', ') : '') : '') + ': ' + entryText(getEntrySets(ex.id, date), !!ex.unilateral) +
+      (marks ? ' — ' + marks : '') + ': ' + entryText(getEntrySets(ex.id, date), !!ex.unilateral) +
       (br ? '; подходы с перерывом: ' + br : '') +
       (isNewRecord(ex.id, date) ? ' — новый рекорд' : '');
   }).join('\n') + (oi && oi.notDone.length ? '\nНе сделано: ' + oi.notDone.map(exNameOf).join(', ') : '');
@@ -4940,7 +4952,7 @@ function buildLastWorkoutExport() {
 }
 function buildHistoryExport() {
   const ds = allLogDates();
-  const parts = ds.slice().reverse().map(dayExport);
+  const parts = ds.slice().reverse().map(d => dayExport(d, 'Порядок в этот день'));
   const old = noDateExport();
   if (old) parts.push(old);
   if (!parts.length) return journalHeader('вся история') + 'Записей пока нет.\n';
@@ -5262,7 +5274,7 @@ document.getElementById('sleepCopyBtn').addEventListener('click', copySleep);
 const MAIN_MUSCLE = {
   incline_chest_press: 'chest', shoulder_press: 'front_delts', pec_fly: 'chest', delts_machine: 'mid_delts',
   triceps_pushdown: 'triceps', cable_lateral_raise: 'mid_delts', overhead_cable_extension: 'triceps',
-  calf_raise_push: 'calves', neck_flexion: 'neck', neck_extension: 'neck',
+  calf_raise_push: 'calves', neck_flexion: 'neck', neck_extension: 'neck', neck_lateral_flexion: 'neck',
   lat_pulldown: 'back', low_row: 'back', reverse_pec_deck: 'rear_delts', incline_db_curl: 'biceps',
   decline_crunch: 'abs', preacher_curl: 'biceps', wrist_curl: 'forearms', reverse_cable_curl: 'forearms', shrugs: 'traps',
   seated_leg_curl: 'hamstrings', leg_extension: 'quads', hip_thrust: 'glutes', hip_adduction: 'adductors',
@@ -5329,10 +5341,11 @@ function cardEl(id) { return document.querySelector(`#exList .ex-card[data-id="$
 function todayProgram() { const v = getTrainingView(); return DAYS[v] ? getProgram(v) : []; }
 function inTodayProgram(id) { return todayProgram().some(e => e.id === id); }
 function hasDataToday(id) { return entryHasData(getExLog(id)[todayISO()]); }
-// Номера записанных подходов (есть повторы хотя бы на одной стороне)
+// Номера записанных подходов: есть вес и повторы (хотя бы на одной стороне). В порядок тренировки подход
+// попадает один раз — в момент первой записи; правка цифр потом порядок не меняет.
 function recIdx(sets) {
   const out = [];
-  (sets || []).forEach((s, i) => { if (s && (exportHas(s.r) || exportHas(s.rl) || exportHas(s.rr))) out.push(i); });
+  (sets || []).forEach((s, i) => { if (s && exportHas(s.w) && (exportHas(s.r) || exportHas(s.rl) || exportHas(s.rr))) out.push(i); });
   return out;
 }
 function allSetsLogged(ex, date) {
@@ -5363,7 +5376,7 @@ function updOrder(date, fn) {
   const before = JSON.stringify(cur);
   fn(cur);
   if (had && JSON.stringify(cur) === before) return;
-  if (!had && !cur.ev.length && !cur.done.length && !cur.q.length) return; // пустой день не заводим
+  if (!had && !cur.ev.length && !cur.done.length && !cur.q.length && !(cur.bz && cur.bz.length)) return; // пустой день не заводим
   all[date] = cur;
   LS.set(ORDER_KEY, all);
 }
@@ -5394,8 +5407,16 @@ function orderInfo(date) {
   o.ev.forEach(ev => { if (progIds.indexOf(ev[0]) >= 0 && seq.indexOf(ev[0]) < 0) seq.push(ev[0]); });
   // сравниваем с программой только среди сделанных: пропуск упражнения сам по себе порядок не меняет
   const expected = progIds.filter(id => seq.indexOf(id) >= 0);
-  const res = { day: o.day, seq: seq, out: {}, broken: {}, notDone: [] };
-  seq.forEach((id, k) => { if (expected[k] !== id) res.out[id] = { n: k + 1, after: seq.slice(0, k) }; });
+  const res = { day: o.day, seq: seq, out: {}, broken: {}, busyLater: {}, notDone: [], changed: false };
+  seq.forEach((id, k) => { if (expected[k] !== id) res.out[id] = { n: k + 1, prog: progIds.indexOf(id) + 1, after: seq.slice(0, k) }; });
+  // «был занят → сделал позже»: после «занят» до возврата к нему записан подход другого упражнения
+  (Array.isArray(o.bz) ? o.bz : []).forEach(b => {
+    const id = b[0], k = b[1];
+    if (progIds.indexOf(id) < 0) return;
+    let j = -1;
+    for (let i = k; i < o.ev.length; i++) if (o.ev[i][0] === id) { j = i; break; }
+    if (j > k && o.ev.slice(k, j).some(ev => ev[0] !== id)) res.busyLater[id] = true;
+  });
   seq.forEach(id => {
     const segs = [];
     let cur = null;
@@ -5412,6 +5433,7 @@ function orderInfo(date) {
   const left = (o.q || []).filter(id => !doneSet.has(id) && progIds.indexOf(id) >= 0 && !(isT && isDoneToday(programExById(id))));
   const finished = !isT || prog.every(e => doneSet.has(e.id) || left.indexOf(e.id) >= 0 || isDoneToday(e));
   if (left.length && finished) res.notDone = left;
+  res.changed = Object.keys(res.out).length > 0 || Object.keys(res.broken).length > 0 || Object.keys(res.busyLater).length > 0;
   orderInfoCache[date] = { key: key, v: res };
   return res;
 }
@@ -5805,7 +5827,9 @@ function onBusy(id) {
   hideSheet();
   setExSession(id, { busy: true, collapsed: false });
   if (sessMeta('now') === id) setSessMeta('now', null);
-  syncOrderQueue();
+  // «занят» запоминаем с местом в ленте подходов: «был занят → сделал позже» — только если до возврата
+  // к нему записан подход другого упражнения (нажал и сразу «освободился» — следа нет)
+  updOrder(todayISO(), o => { o.q = queueIds(); o.bz = (Array.isArray(o.bz) ? o.bz : []).concat([[id, o.ev.length]]); });
   renderQueueBar();
   morphHeight(id, () => rerenderCard(id)).then(() => runNext('busy'));
 }
@@ -5906,6 +5930,22 @@ function backupV83() {
     localStorage.setItem('levshub_mig_v83', todayISO());
   } catch (e) {
     console.error('[levshub] резервная копия v8.3 не записана', e);
+  }
+}
+// ----- v8.4 (01.12.2026): шея 3 подхода, наклоны в стороны, порядок в выгрузке — копия данных перед обновлением -----
+// Данные не меняются: старые записи шеи (2 подхода) остаются как были, порядок прошлых дней не пересчитывается.
+const V84_BACKUP_KEY = 'levshub_backup_v84';
+function backupV84() {
+  if (LS.getRaw('levshub_mig_v84')) return;
+  try {
+    if (localStorage.getItem(V84_BACKUP_KEY) === null) {
+      const json = JSON.stringify({ created: new Date().toISOString(), app: "lev'shub", keys: collectAllData(false) });
+      localStorage.setItem(V84_BACKUP_KEY, json);
+      if (localStorage.getItem(V84_BACKUP_KEY) !== json) return;
+    }
+    localStorage.setItem('levshub_mig_v84', todayISO());
+  } catch (e) {
+    console.error('[levshub] резервная копия v8.4 не записана', e);
   }
 }
 
@@ -6913,6 +6953,9 @@ const MEMO_REVIEW = {
     { title: 'ЗАМЕРЫ', items: [
       'Раз в 2 недели, во вкладке «Замеры», строго по инструкции.',
       'Шею перемерить: 27 см — ошибка (у парней твоего возраста ~36 см).'
+    ] },
+    { title: 'ДОБАВЛЕНО', items: [
+      '01.12: шея — сгибание 3 и разгибание 3 (Push), наклоны в стороны 3+3 (Pull); в неделю 6 / 6 / 6 на сторону'
     ] }
   ],
   footer: 'Следующий разбор — 13.12.'
@@ -7207,6 +7250,9 @@ function applyKvRows(rows, st) {
     if (v === r.value) { st.kv[k] = { h: strHash(v), t: r.t }; return; }
     // отметки разовых переносов: годится любая версия, свою не трогаем
     if (/^levshub_mig_/.test(k) && v !== null) { st.kv[k] = { h: strHash(v), t: r.t }; return; }
+    // (01.12.2026) вернулась наша же прошлая отправка, а на телефоне с тех пор записано новое (порядок тренировки
+    // меняется с каждым подходом) — это не правка в облаке: своё не откатываем, новое уйдёт следом в pushKv
+    if (known && v !== null && Number(r.t) === Number(known.t) && strHash(r.value) === known.h) return;
     const localEdited = v !== null && (known ? strHash(v) !== known.h : !trivialValue(v));
     // замеры правили и тут, и там — объединяем по датам (новее по t), прежняя версия даты уходит в prev
     if (k === BODY_KEY && localEdited) {
@@ -7487,7 +7533,7 @@ function initCloud() {
 // данные придут из облака уже в новом виде. Ставим отметки, чтобы переносы не наплодили пустых записей.
 const FRESH_DEVICE = ['levshub_workout', 'levshub_workout_A', 'levshub_workout_B', LOG_KEY].every(k => localStorage.getItem(k) === null);
 if (FRESH_DEVICE) {
-  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83'].forEach(k => {
+  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84'].forEach(k => {
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, todayISO()); } catch (e) {}
   });
 } else {
@@ -7504,6 +7550,7 @@ if (FRESH_DEVICE) {
   migrateV81c(); // v8.1 (25.11): копия данных, тренировка 25.11 в журнал тяги одной рукой
   migrateV82(); // v8.2: копия данных, прошлые замеры 05.11 · 10.11 · 29.11 во вкладку «Замеры»
   backupV83(); // v8.3: копия данных перед «занят» v2 (замены убраны из интерфейса, очередь)
+  backupV84(); // v8.4: копия данных перед шеей 3 подхода, наклонами в стороны и порядком в выгрузке
 }
 runSplash();
 const initialPreset = loadTimerPreset();
