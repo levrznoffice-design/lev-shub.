@@ -6505,6 +6505,7 @@ function onFinish() {
 }
 
 function startTimer() {
+  const fresh = pausedRemaining === null; // старт с нуля, не «продолжить» после паузы
   if (pausedRemaining !== null) {
     startedAt = Date.now() - (timerDuration - pausedRemaining);
     pausedRemaining = null;
@@ -6515,7 +6516,7 @@ function startTimer() {
   LS.remove('levshub_timer_paused');
   document.getElementById('timerTime').classList.remove('finished');
   tick();
-  clockSend(getRemaining()); // сигнал через «Часы» iPhone, если включён
+  if (fresh) clockSend(getRemaining()); // сигнал через «Часы» iPhone, если включён (после паузы — нет: был бы второй таймер)
 }
 
 function pauseTimer() {
@@ -6557,8 +6558,6 @@ function bumpTimer(deltaMs) {
     startedAt = Date.now() - (timerDuration - newRem);
     LS.setRaw('levshub_timer_start', String(startedAt));
     updateTimerDisplay(newRem);
-    // таймер в «Часах» уже идёт со старым временем — кнопка предлагает обновить его одним нажатием
-    if (clockOn()) { clockPending = true; paintClockBtn(); }
   } else if (pausedRemaining !== null) {
     // paused
     const newRem = Math.max(0, pausedRemaining + deltaMs);
@@ -6599,36 +6598,29 @@ document.getElementById('timerPlus30').addEventListener('click', () => bumpTimer
 // Пока экран погашен, страница звук издать не может: счёт идёт (время старта сохранено), но сама она ничего
 // не делает. Поэтому конец отдыха отдаём системному таймеру: «start» открывает быструю команду
 // «Отдых levshub» (одно действие: «Запустить таймер» на «Ввод команды» секунд) — iPhone звенит в наушниках
-// и при погашенном экране. Время — то, что сейчас на таймере: пресет, ±30 до старта, остаток после паузы.
-// ±30 во время отдыха: в «Часах» таймер уже идёт, поэтому кнопка становится «обновить «Часы»» — нажал,
-// и таймер в «Часах» запускается с новым остатком (сам по таймеру сайт переход в «Команды» не делает).
+// и при погашенном экране. Время — то, что на таймере в момент старта: пресет или ±30, накрученные до старта.
+// Повторный запуск команды в iOS не заменяет таймер, а добавляет второй (проверено 05.12.2026), поэтому
+// таймер в «Часах» ставится только при старте с нуля: ±30 во время отдыха и «продолжить» после паузы
+// меняют только таймер на экране.
 // Включается кнопкой на этом телефоне: levshub_timer_clock = '1' (ключи timer_ в облако не идут).
 const CLOCK_SHORTCUT = 'Отдых levshub';
 const CLOCK_KEY = 'levshub_timer_clock';
-let clockPending = false;
 function clockOn() { return LS.getRaw(CLOCK_KEY) === '1'; }
 function paintClockBtn() {
   const b = document.getElementById('timerClock');
   if (!b) return;
-  const on = clockOn();
-  if (!on || startedAt === null) clockPending = false;
-  b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  b.querySelector('span').textContent = clockPending ? 'обновить «Часы»' : 'сигнал через «Часы»';
+  b.setAttribute('aria-pressed', clockOn() ? 'true' : 'false');
 }
 function clockSend(ms) {
-  clockPending = false;
-  paintClockBtn();
   if (!clockOn()) return;
   const secs = Math.round(ms / 1000);
   if (secs < 3) return;
   window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(CLOCK_SHORTCUT) + '&input=text&text=' + secs;
 }
 document.getElementById('timerClock').addEventListener('click', () => {
-  if (clockPending && startedAt !== null && getRemaining() > 0) { clockSend(getRemaining()); return; }
   if (clockOn()) LS.remove(CLOCK_KEY); else LS.setRaw(CLOCK_KEY, '1');
   paintClockBtn();
 });
-['timerStart', 'timerReset'].forEach(bid => document.getElementById(bid).addEventListener('click', paintClockBtn));
 paintClockBtn();
 
 // Timer presets
