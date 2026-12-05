@@ -1646,6 +1646,18 @@
     letter-spacing: 0.5px;
     padding: 8px 16px;
   }
+  /* Сигнал через «Часы» iPhone (быстрая команда): звенит и при погашенном экране */
+  .timer-clock {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 10px; padding: 8px 14px;
+    border-radius: 10px; border: 1px solid var(--border-2);
+    background: rgba(var(--ink-rgb),0.03);
+    font-size: 12px; color: var(--muted-2); letter-spacing: 0.2px;
+    transition: color 150ms ease, background 150ms ease, border-color 150ms ease, transform 100ms ease;
+  }
+  .timer-clock i { font-size: 15px; }
+  .timer-clock[aria-pressed="true"] { color: var(--red); border-color: rgba(var(--red-rgb),0.45); background: rgba(var(--red-rgb),0.07); }
+  .timer-clock:active { transform: scale(0.96); }
   .timer-adjust {
     display: flex;
     gap: 8px;
@@ -2092,6 +2104,7 @@
         <button class="timer-start" id="timerStart">start</button>
         <button class="timer-reset" id="timerReset">reset</button>
       </div>
+      <button type="button" class="timer-clock" id="timerClock" aria-pressed="false" title="сигнал конца отдыха через таймер «Часов» iPhone"><i class="ti ti-bell"></i><span>сигнал через «Часы»</span></button>
     </div>
   </section>
 
@@ -6481,6 +6494,7 @@ function onFinish() {
   LS.remove('levshub_timer_start');
   LS.remove('levshub_timer_paused');
   if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  paintClockBtn();
   document.getElementById('timerTime').classList.add('finished');
   document.getElementById('timerStart').textContent = 'start';
   setTimeout(() => {
@@ -6501,6 +6515,7 @@ function startTimer() {
   LS.remove('levshub_timer_paused');
   document.getElementById('timerTime').classList.remove('finished');
   tick();
+  clockSend(getRemaining()); // сигнал через «Часы» iPhone, если включён
 }
 
 function pauseTimer() {
@@ -6535,12 +6550,15 @@ function bumpTimer(deltaMs) {
       LS.remove('levshub_timer_start');
       LS.remove('levshub_timer_paused');
       updateTimerDisplay(0);
+      paintClockBtn();
       return;
     }
     if (newRem > timerDuration) timerDuration = newRem; // keep progress ring in range
     startedAt = Date.now() - (timerDuration - newRem);
     LS.setRaw('levshub_timer_start', String(startedAt));
     updateTimerDisplay(newRem);
+    // таймер в «Часах» уже идёт со старым временем — кнопка предлагает обновить его одним нажатием
+    if (clockOn()) { clockPending = true; paintClockBtn(); }
   } else if (pausedRemaining !== null) {
     // paused
     const newRem = Math.max(0, pausedRemaining + deltaMs);
@@ -6576,6 +6594,42 @@ document.getElementById('timerStart').addEventListener('click', () => {
 document.getElementById('timerReset').addEventListener('click', resetTimer);
 document.getElementById('timerMinus30').addEventListener('click', () => bumpTimer(-30000));
 document.getElementById('timerPlus30').addEventListener('click', () => bumpTimer(30000));
+
+// ----- Сигнал через «Часы» iPhone (с 05.12.2026) -----
+// Пока экран погашен, страница звук издать не может: счёт идёт (время старта сохранено), но сама она ничего
+// не делает. Поэтому конец отдыха отдаём системному таймеру: «start» открывает быструю команду
+// «Отдых levshub» (одно действие: «Запустить таймер» на «Ввод команды» секунд) — iPhone звенит в наушниках
+// и при погашенном экране. Время — то, что сейчас на таймере: пресет, ±30 до старта, остаток после паузы.
+// ±30 во время отдыха: в «Часах» таймер уже идёт, поэтому кнопка становится «обновить «Часы»» — нажал,
+// и таймер в «Часах» запускается с новым остатком (сам по таймеру сайт переход в «Команды» не делает).
+// Включается кнопкой на этом телефоне: levshub_timer_clock = '1' (ключи timer_ в облако не идут).
+const CLOCK_SHORTCUT = 'Отдых levshub';
+const CLOCK_KEY = 'levshub_timer_clock';
+let clockPending = false;
+function clockOn() { return LS.getRaw(CLOCK_KEY) === '1'; }
+function paintClockBtn() {
+  const b = document.getElementById('timerClock');
+  if (!b) return;
+  const on = clockOn();
+  if (!on || startedAt === null) clockPending = false;
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.querySelector('span').textContent = clockPending ? 'обновить «Часы»' : 'сигнал через «Часы»';
+}
+function clockSend(ms) {
+  clockPending = false;
+  paintClockBtn();
+  if (!clockOn()) return;
+  const secs = Math.round(ms / 1000);
+  if (secs < 3) return;
+  window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(CLOCK_SHORTCUT) + '&input=text&text=' + secs;
+}
+document.getElementById('timerClock').addEventListener('click', () => {
+  if (clockPending && startedAt !== null && getRemaining() > 0) { clockSend(getRemaining()); return; }
+  if (clockOn()) LS.remove(CLOCK_KEY); else LS.setRaw(CLOCK_KEY, '1');
+  paintClockBtn();
+});
+['timerStart', 'timerReset'].forEach(bid => document.getElementById(bid).addEventListener('click', paintClockBtn));
+paintClockBtn();
 
 // Timer presets
 document.querySelectorAll('#timerPresets .preset-chip').forEach(chip => {
