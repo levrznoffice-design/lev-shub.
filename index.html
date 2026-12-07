@@ -1212,6 +1212,8 @@
   .wu-add.exp span { font-size: 9.5px; font-weight: 500; letter-spacing: 0.3px; color: var(--accent-text); border: 1px solid rgba(var(--accent-rgb),0.45); border-radius: 5px; padding: 0 4px; }
   .wu-note { font-size: 11px; color: var(--red); letter-spacing: 0.2px; animation: setupIn 260ms cubic-bezier(.22,1,.36,1) both; transition: opacity 360ms ease, filter 360ms ease; }
   .wu-note.out, .wu-hint.out { opacity: 0; filter: blur(2px); }
+  .wu-row { transition: opacity 240ms ease, filter 240ms ease, transform 240ms cubic-bezier(.22,1,.36,1); }
+  .wu-row.out { opacity: 0; filter: blur(2px); transform: translateY(-3px); }
   .wu-row.draft .wu-in { border-style: solid; border-color: rgba(var(--red-rgb),0.35); color: var(--cream); }
   .wu-save {
     height: 30px; width: 100%; border-radius: 8px;
@@ -2889,7 +2891,7 @@ function buildSetsBlock(ex, date) {
   const wu = (en && Array.isArray(en.wu)) ? en.wu : [];
   return `<div class="sets-block">
         <div class="wu-block${uni ? ' uni' : ''}">
-          <div class="wu-actions">${WARM_EXPERIMENT.indexOf(ex.id) >= 0
+          <div class="wu-actions"><button type="button" class="wu-del" hidden>− разминка</button>${WARM_EXPERIMENT.indexOf(ex.id) >= 0
             ? '<button type="button" class="wu-add exp">+ разминка<span>эксперимент</span></button>'
             : '<button type="button" class="wu-add">+ разминка</button>'}</div>
           ${wu.map((x, k) => warmRowHtml(x, k)).join('')}
@@ -3063,22 +3065,30 @@ function bindWarmInput(card, inp) {
   makeNumeric(inp);
   inp.addEventListener('input', () => { if (!inp.closest('.wu-row.draft')) commitWarmups(card); });
 }
-// ----- Подсказка веса разминки (эксперимент с 08.12.2026) -----
-// ~75% от веса 1-го рабочего подхода в прошлый раз, 5 повторов. Округление вниз — до ближайшего веса,
-// который уже был в истории этого упражнения; такого нет — до шага 2.5 кг, у гантелей — до чётного (шаг 2 кг).
+// ----- Калькулятор веса разминки (с 08.12.2026, считает от рабочего веса — с 09.12.2026) -----
+// ~75% от рабочего веса — веса 1-го подхода в карточке (сегодняшний или подставленный из прошлого раза),
+// 5 повторов. Поменял вес 1-го подхода — вес в черновике разминки пересчитывается сам (пока его не правил руками).
+// Округление вниз — до ближайшего веса, который уже был в истории этого упражнения; такого нет — до шага 2.5 кг,
+// у гантелей — до чётного (шаг 2 кг).
 const WARM_PCT = 0.75, WARM_REPS = 5;
 const WARM_EXPERIMENT = ['reverse_pec_deck', 'low_row', 'preacher_curl'];
 const EXP_LEGEND = '- Эксперимент с разминкой (~75% × 5) с 08.12.2026: обратный пек-дек, тяга одной рукой, Скотт — сравнить, реже ли пометка «1-й подход, похоже, не до отказа».';
 function isDumbbellEx(ex) { return !!ex && /гантел|\bDB\b/i.test(ex.name + ' ' + (ex.sub || '')); }
-function warmSuggestW(card) {
-  const id = card.dataset.id, date = card.dataset.date || todayISO(), ex = findExById(id);
-  const pd = prevEntryDate(id, date);
-  let base = pd ? numOrNull((getEntrySets(id, pd)[0] || {}).w) : null;
-  if (base === null) { // прошлой тренировки нет — от веса 1-го подхода в карточке
-    const el = card.querySelector('.sg-row [data-f="w"]');
-    base = el ? numOrNull(normVal(el.value.trim())) : null;
+// Рабочий вес: 1-й подход в карточке; поле пустое — 1-й подход прошлой тренировки
+function warmBase(card) {
+  const id = card.dataset.id, date = card.dataset.date || todayISO();
+  const el = card.querySelector('.sg-row [data-f="w"]');
+  let base = el ? numOrNull(normVal(el.value.trim())) : null;
+  if (base === null) {
+    const pd = prevEntryDate(id, date);
+    base = pd ? numOrNull((getEntrySets(id, pd)[0] || {}).w) : null;
   }
-  if (base === null || base <= 0) return null;
+  return (base !== null && base > 0) ? base : null;
+}
+function warmSuggestW(card) {
+  const id = card.dataset.id, ex = findExById(id);
+  const base = warmBase(card);
+  if (base === null) return null;
   const target = base * WARM_PCT;
   const seen = [];
   exLogDates(id).forEach(d => (getExLog(id)[d].sets || []).forEach(s => { const w = s ? numOrNull(s.w) : null; if (w !== null && w > 0) seen.push(w); }));
@@ -3106,6 +3116,48 @@ function startWarmRest(card) {
   acts.insertBefore(note, acts.firstChild);
   setTimeout(() => { note.classList.add('out'); setTimeout(() => note.remove(), 400); }, 2600);
 }
+// Подпись-калькулятор под черновиком: «~75% от 50 кг × 5, далеко от отказа»
+function warmHintText(card) {
+  const base = warmBase(card);
+  return '~75%' + (base !== null ? ' от ' + base + ' кг' : '') + ' × 5, далеко от отказа';
+}
+// Вес 1-го подхода поменялся — пересчитать черновик (если вес в нём не правили руками)
+function refreshWarmDraft(card) {
+  const row = card.querySelector('.wu-row.draft');
+  if (!row) return;
+  const wi = row.querySelector('[data-wf="w"]');
+  if (wi.dataset.auto === '1') { const w = warmSuggestW(card); wi.value = w === null ? '' : w; }
+  const hint = card.querySelector('.wu-hint');
+  if (hint) hint.textContent = warmHintText(card);
+}
+// «− разминка»: видна, когда есть черновик или записанная разминка этого дня
+function paintWarmDel(card) {
+  const del = card.querySelector('.wu-del');
+  if (del) del.hidden = !card.querySelector('.wu-row');
+}
+function removeWarm(card) {
+  closeNumpad();
+  const block = card.querySelector('.wu-block');
+  const draft = block.querySelector('.wu-row.draft');
+  const fade = (el) => {
+    el.style.animation = 'none'; // анимация появления держит конечный кадр — снимаем, чтобы сработало затухание
+    void el.offsetWidth;
+    el.classList.add('out');
+    setTimeout(() => { el.remove(); paintWarmDel(card); }, 260);
+  };
+  if (draft) { // не делаю — черновик убирается, в журнал ничего не пишется
+    const hint = block.querySelector('.wu-hint');
+    if (hint) fade(hint);
+    fade(draft);
+    return;
+  }
+  const rows = block.querySelectorAll('.wu-row');
+  if (!rows.length) return;
+  const last = rows[rows.length - 1];
+  last.remove(); // разминка этого дня записана по ошибке — убрать последнюю
+  commitWarmups(card);
+  paintWarmDel(card);
+}
 function addWarmDraft(card) {
   const block = card.querySelector('.wu-block');
   const have = block.querySelector('.wu-row.draft');
@@ -3114,7 +3166,12 @@ function addWarmDraft(card) {
   const w = warmSuggestW(card);
   block.insertAdjacentHTML('beforeend', warmRowHtml({ w: w, r: WARM_REPS }, k, true));
   const row = block.querySelector('.wu-row.draft');
+  const wi = row.querySelector('[data-wf="w"]');
+  wi.dataset.auto = '1';
+  wi.addEventListener('input', () => { wi.dataset.auto = '0'; }); // поправил руками — больше не пересчитываем
+  block.querySelector('.wu-hint').textContent = warmHintText(card);
   row.querySelectorAll('.wu-in').forEach(inp => bindWarmInput(card, inp));
+  paintWarmDel(card);
   row.querySelector('.wu-save').addEventListener('click', (e) => {
     e.stopPropagation();
     closeNumpad();
@@ -3132,9 +3189,20 @@ function bindWarmups(card) {
   card.querySelectorAll('.wu-in').forEach(inp => bindWarmInput(card, inp));
   const add = card.querySelector('.wu-add');
   if (add) add.addEventListener('click', (e) => { e.stopPropagation(); addWarmDraft(card); });
+  const del = card.querySelector('.wu-del');
+  if (del) del.addEventListener('click', (e) => { e.stopPropagation(); removeWarm(card); });
+  const w1 = card.querySelector('.sg-row [data-f="w"]');
+  if (w1) w1.addEventListener('input', () => refreshWarmDraft(card));
+  paintWarmDel(card);
 }
+// В тексте: «50 кг × 5 = 75% рабочего» — процент от веса 1-го рабочего подхода этого дня
 function warmText(id, date) {
-  return getWarmups(id, date).map(x => [exportHas(x.w) ? x.w + ' кг' : null, exportHas(x.r) ? String(x.r) : null].filter(Boolean).join(' × ')).filter(Boolean).join(' · ');
+  const w0 = numOrNull((getEntrySets(id, date)[0] || {}).w);
+  return getWarmups(id, date).map(x => {
+    const t = [exportHas(x.w) ? x.w + ' кг' : null, exportHas(x.r) ? String(x.r) : null].filter(Boolean).join(' × ');
+    const w = numOrNull(x.w);
+    return t + (t && w !== null && w0 ? ' = ' + Math.round(w / w0 * 100) + '% рабочего' : '');
+  }).filter(Boolean).join(' · ');
 }
 // ----- «1-й подход, похоже, не до отказа» -----
 // Следующий рабочий подход того же дня на весе не меньше, чем в 1-м, дал не меньше повторов.
@@ -4814,6 +4882,7 @@ function exportExercise(ex) {
   out.push(I + 'Схема: ' + ex.sets + (uni ? ' — по ' + count + ' подхода на каждую сторону' : '') + ', отдых ' + formatRest(ex.rest));
   if (ex.hint) out.push(I + (/^важно/i.test(ex.hint) ? ex.hint : 'Важно: ' + ex.hint));
   if (getSetup(ex.id)) out.push(I + 'Настройка: ' + getSetup(ex.id));
+  if (WARM_EXPERIMENT.indexOf(ex.id) >= 0) out.push(I + 'Эксперимент: разминка ~75% × 5 перед рабочими подходами (с 08.12.2026).');
   const rec = exRecord(ex.id);
   out.push(I + 'Рекорд: ' + (rec ? exportSetText(rec.set, uni) + ' — ' + entryWhen(ex.id, rec.date, true) + ' · сила ≈ ' + fmtForce(rec.score) + ' кг' + (orderFlag(ex.id, rec.date) ? ' · другой порядок' : '') : 'не записан'));
   const ld = lastEntryDate(ex.id);
