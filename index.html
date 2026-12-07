@@ -1152,7 +1152,7 @@
     align-items: center;
   }
   .sets-grid.uni .sg-head,
-  .sets-grid.uni .sg-row { grid-template-columns: 16px 1fr 1fr 1fr 46px; }
+  .sets-grid.uni .sg-row { grid-template-columns: 20px 1fr 1fr 1fr 46px; }
   /* сила подхода — маленькое серое число под строкой (только когда подход записан) */
   .sg-force { grid-column: 2 / -1; justify-self: end; font-size: 10px; color: var(--muted); letter-spacing: 0.2px; margin: -4px 2px 0 0; }
   .sg-force:empty { display: none; }
@@ -1161,6 +1161,63 @@
   .force-line .fd { font-weight: 600; }
   .force-line .fd.up { color: var(--green); }
   .force-line .fd.down { color: var(--warn); }
+  /* ---- Настройка тренажёра · «начал с» · разминка · «не до отказа» (с 07.12.2026) ---- */
+  .ex-setup {
+    display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+    margin: -8px 0 10px; padding: 2px 0;
+    font-size: 11px; color: var(--muted); letter-spacing: 0.2px; text-align: left;
+    transition: color 150ms ease, opacity 150ms ease;
+  }
+  .ex-setup i { font-size: 13px; flex-shrink: 0; }
+  .ex-setup span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ex-setup.has { color: var(--muted-2); }
+  .ex-setup:active { opacity: 0.6; }
+  .setup-edit {
+    display: flex; gap: 6px; margin: -8px 0 10px;
+    animation: setupIn 260ms cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes setupIn { from { opacity: 0; transform: translateY(-4px); filter: blur(2px); } }
+  .setup-edit input {
+    flex: 1; min-width: 0; height: 34px; padding: 0 10px;
+    background: rgba(var(--ink-rgb),0.03); border: 1px solid var(--border-2); border-radius: 8px;
+    color: var(--cream); font-size: 16px; outline: none; -webkit-appearance: none; appearance: none;
+  }
+  .setup-edit input:focus { border-color: rgba(var(--red-rgb),0.5); }
+  .setup-edit button {
+    flex-shrink: 0; width: 38px; height: 34px; border-radius: 8px;
+    background: var(--red); color: var(--on-red); font-size: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: transform 100ms ease;
+  }
+  .setup-edit button:active { transform: scale(0.94); }
+  /* 3+3: номер подхода — он же переключатель «начал: л / п» */
+  .sg-side {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+    height: 34px; padding: 0; line-height: 1.05; border-radius: 6px;
+    transition: background 150ms ease, transform 100ms ease;
+  }
+  .sg-side i { font-family: var(--sans); font-style: normal; font-size: 9px; color: var(--muted); letter-spacing: 0.2px; }
+  .sg-side[data-s="R"] i { color: var(--accent-text); font-weight: 600; }
+  .sg-side:active { transform: scale(0.9); background: rgba(var(--ink-rgb),0.05); }
+  .sg-side i.flip { animation: sideFlip 260ms cubic-bezier(.22,1,.36,1); }
+  @keyframes sideFlip { from { opacity: 0; transform: translateY(4px); } }
+  /* разминка — серым над рабочими подходами, в рекорды и силу не идёт */
+  .wu-block { display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px; }
+  .wu-actions { display: flex; justify-content: flex-end; gap: 14px; }
+  .wu-actions button { font-size: 11px; color: var(--muted); letter-spacing: 0.2px; padding: 2px 0; transition: color 150ms ease, opacity 150ms ease; }
+  .wu-actions button:active { opacity: 0.6; }
+  .wu-actions .wu-rest.on { color: var(--red); }
+  .wu-row { display: grid; grid-template-columns: 16px 1fr 1fr 46px; gap: 6px; align-items: center; animation: setupIn 260ms cubic-bezier(.22,1,.36,1) both; }
+  .wu-block.uni .wu-row { grid-template-columns: 20px 1fr 2fr 46px; }
+  .wu-n { font-size: 10px; color: var(--muted); text-align: center; letter-spacing: 0.3px; }
+  .wu-in {
+    height: 30px; width: 100%; min-width: 0; padding: 0 4px;
+    background: transparent; border: 1px dashed var(--border-2); border-radius: 8px;
+    text-align: center; color: var(--muted-2); font-size: 16px; outline: none; -webkit-appearance: none;
+  }
+  .wu-in::placeholder { color: rgba(var(--ink-rgb),0.25); font-size: 12px; }
+  .nf-line { font-size: 11px; color: var(--muted); letter-spacing: 0.2px; line-height: 1.4; margin-top: 6px; }
+  .nf-line:empty { display: none; }
   .sg-head span {
     font-size: 10px;
     color: var(--muted);
@@ -2796,9 +2853,14 @@ function buildSetsBlock(ex, date) {
     // RIR: у 3+3 — отдельно для левой и правой стороны (старые записи — одной отметкой на подход)
     const d = setRirData(s);
     const chip = rirChipHtml(d, uni);
+    // 3+3 «начал с»: новый подход — «л» (начинать со слабой левой); старые записи без отметки — пусто
+    const side = uni ? (s ? (s.s === 'L' || s.s === 'R' ? s.s : '') : 'L') : '';
+    const num = uni
+      ? `<button type="button" class="sg-n sg-side" data-s="${side}" aria-label="подход ${i + 1}: начал с ${side === 'R' ? 'правой' : side === 'L' ? 'левой' : '—'}">${i + 1}<i>${sideLetter(side)}</i></button>`
+      : `<span class="sg-n">${i + 1}</span>`;
     rows += `<div class="sg-row" data-rir="${d.rir}" data-p="${d.p}"` +
-      (uni ? ` data-rir-l="${d.rirL}" data-rir-r="${d.rirR}" data-p-l="${d.pL}" data-p-r="${d.pR}"` : '') +
-      `><span class="sg-n">${i + 1}</span>${cell(i, 'w', wVal, auto)}` +
+      (uni ? ` data-rir-l="${d.rirL}" data-rir-r="${d.rirR}" data-p-l="${d.pL}" data-p-r="${d.pR}" data-s="${side}"` : '') +
+      `>${num}${cell(i, 'w', wVal, auto)}` +
       (uni
         ? cell(i, 'rl', s ? s.rl : '', false) + cell(i, 'rr', s ? s.rr : '', false)
         : cell(i, 'r', s ? s.r : '', false)) +
@@ -2808,9 +2870,23 @@ function buildSetsBlock(ex, date) {
   }
   const head = `<div class="sg-head"><span></span><span>кг</span>` +
     (uni ? `<span>лев</span><span>прав</span>` : `<span>повт</span>`) + `<span>RIR</span></div>`;
+  // разминка этого дня (вес × повторы, без RIR) — серым над рабочими подходами
+  const en = getExLog(ex.id)[date];
+  const wu = (en && Array.isArray(en.wu)) ? en.wu : [];
   return `<div class="sets-block">
+        <div class="wu-block${uni ? ' uni' : ''}">
+          <div class="wu-actions">${wu.length ? '<button type="button" class="wu-rest">отдых 1 мин</button>' : ''}<button type="button" class="wu-add">+ разминка</button></div>
+          ${wu.map((x, k) => warmRowHtml(x, k)).join('')}
+        </div>
         <div class="sets-grid${uni ? ' uni' : ''}">${head}${rows}</div>
+        <div class="nf-line"></div>
       </div>`;
+}
+function sideLetter(s) { return s === 'R' ? 'п' : s === 'L' ? 'л' : ''; }
+function warmRowHtml(x, k) {
+  const v = (f) => (x && exportHas(x[f])) ? x[f] : '';
+  const inp = (f, lbl) => `<input class="wu-in np-input" type="text" inputmode="none" readonly data-wf="${f}" data-label="разминка ${k + 1} · ${lbl}" value="${v(f)}" placeholder="${lbl}" aria-label="разминка ${k + 1} · ${lbl}">`;
+  return `<div class="wu-row"><span class="wu-n" title="разминка">р</span>${inp('w', 'кг')}${inp('r', 'повт')}<span></span></div>`;
 }
 
 // Собирает подходы из полей карточки и сохраняет.
@@ -2830,6 +2906,7 @@ function commitSets(card) {
       if (ds.rirR) set.rirR = tokToVal(ds.rirR);
       if (ds.pL === '1') set.pL = true;
       if (ds.pR === '1') set.pR = true;
+      if (ds.s === 'L' || ds.s === 'R') set.s = ds.s; // 3+3: с какой стороны начал (старые записи — без отметки)
     }
     return set;
   };
@@ -2867,8 +2944,190 @@ function commitSets(card) {
     if (st && o && typeof o.rir === 'number' && valToTok(o.rir) === valToTok(st.rir)) st.rir = o.rir;
   });
   saveEntrySets(id, date, sets);
+  // настройка тренажёра: снимок в тренировку этого дня
+  if (date === todayISO()) snapshotSetup(id, date);
   // «занят» v2: порядок упражнений, «сейчас», проверка «сделано» — только за сегодня
   if (date === todayISO()) onSetsLogged(id, stored, sets);
+}
+
+// ================= НАСТРОЙКА ТРЕНАЖЁРА · РАЗМИНКА · «НЕ ДО ОТКАЗА» (с 07.12.2026) =================
+// Настройка: levshub_setup = { [id]: 'сиденье 4 · спинка 2' } — текущая, до следующего изменения.
+//   Снимок — в записи дня журнала: levshub_log[id][дата].setup (ставится, когда за сегодня записаны подходы).
+// Разминка: levshub_log[id][дата].wu = [{ w, r }] — отдельно от sets, поэтому не идёт в рекорды, силу,
+//   объём, порядок и «занят» (всё это считается только по sets).
+// «Начал с» у 3+3: set.s = 'L' | 'R' (старые записи — без поля).
+// «1-й подход, похоже, не до отказа» — только показ, считается из записанных подходов, ничего не хранится.
+const SETUP_KEY = 'levshub_setup';
+function getSetups() { const o = LS.get(SETUP_KEY, {}); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; }
+function getSetup(id) { const v = getSetups()[id]; return typeof v === 'string' ? v.trim() : ''; }
+function setSetup(id, text) {
+  const all = getSetups(), v = String(text || '').trim();
+  if ((all[id] || '') === v) return;
+  if (v) all[id] = v; else delete all[id];
+  LS.set(SETUP_KEY, all);
+  snapshotSetup(id, todayISO());
+}
+function snapshotSetup(id, date) {
+  const cur = getSetup(id);
+  if (!cur) return; // пустую настройку поверх прежнего снимка не пишем
+  const log = getLog(), e = log[id] && log[id][date];
+  if (!e || !entryHasData(e) || e.setup === cur) return;
+  e.setup = cur;
+  e.t = Date.now();
+  LS.set(LOG_KEY, log);
+  markLogDirty(id, date);
+}
+// Снимок прошлой тренировки этого упражнения (только если он записан)
+function prevSetupOf(id, date) {
+  const ds = exLogDates(id).filter(d => d < date);
+  if (!ds.length) return '';
+  const e = getExLog(id)[ds[ds.length - 1]];
+  return (e && typeof e.setup === 'string') ? e.setup : '';
+}
+function setupLineHtml(id) {
+  const v = getSetup(id);
+  return `<button type="button" class="ex-setup${v ? ' has' : ''}" aria-label="настройка тренажёра"><i class="ti ti-adjustments-horizontal"></i><span>${v ? 'настройка: ' + escHtml(v) : 'настройка не записана'}</span></button>`;
+}
+function bindSetupLine(card) {
+  const id = card.dataset.id;
+  const btn = card.querySelector('.ex-setup');
+  if (!btn) return;
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeNumpad();
+    const box = document.createElement('div');
+    box.className = 'setup-edit';
+    box.innerHTML = `<input type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" placeholder="сиденье 4 · спинка 2" aria-label="настройка тренажёра"><button type="button" aria-label="сохранить"><i class="ti ti-check"></i></button>`;
+    const inp = box.querySelector('input');
+    inp.value = getSetup(id);
+    btn.replaceWith(box);
+    let done = false;
+    const save = () => {
+      if (done) return;
+      done = true;
+      setSetup(id, inp.value);
+      if (!box.isConnected) return; // карточку уже перерисовали — строка там новая
+      box.outerHTML = setupLineHtml(id);
+      bindSetupLine(card);
+    };
+    box.querySelector('button').addEventListener('click', (ev) => { ev.stopPropagation(); save(); });
+    box.addEventListener('click', (ev) => ev.stopPropagation());
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); save(); } });
+    inp.addEventListener('blur', () => setTimeout(() => { if (!done && document.activeElement !== inp) save(); }, 150));
+    setTimeout(() => { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (er) {} }, 30);
+  });
+}
+// ----- Разминка -----
+function getWarmups(id, date) { const e = getExLog(id)[date]; return (e && Array.isArray(e.wu)) ? e.wu : []; }
+function saveWarmups(id, date, list) {
+  const clean = list.filter(x => x && (exportHas(x.w) || exportHas(x.r)));
+  const log = getLog();
+  if (!log[id] || typeof log[id] !== 'object') log[id] = {};
+  const prev = log[id][date];
+  const had = !!(prev && Array.isArray(prev.wu) && prev.wu.length);
+  if (!clean.length && !had) return;
+  const next = Object.assign({ sets: [] }, prev || {}, { t: Date.now() });
+  if (clean.length) next.wu = clean; else delete next.wu;
+  log[id][date] = next;
+  LS.set(LOG_KEY, log);
+  markLogDirty(id, date);
+}
+function commitWarmups(card) {
+  const list = [];
+  card.querySelectorAll('.wu-row').forEach(row => {
+    const v = (f) => { const el = row.querySelector(`[data-wf="${f}"]`); return el ? normVal(el.value.trim()) : null; };
+    list.push({ w: v('w'), r: v('r') });
+  });
+  saveWarmups(card.dataset.id, card.dataset.date || todayISO(), list);
+}
+function bindWarmInput(card, inp) {
+  makeNumeric(inp);
+  inp.addEventListener('input', () => { commitWarmups(card); paintWarmRest(card); });
+}
+function paintWarmRest(card) {
+  const acts = card.querySelector('.wu-actions');
+  if (!acts) return;
+  const any = Array.from(card.querySelectorAll('.wu-in')).some(i => i.value.trim() !== '');
+  let rest = acts.querySelector('.wu-rest');
+  if (any && !rest) {
+    rest = document.createElement('button');
+    rest.type = 'button';
+    rest.className = 'wu-rest';
+    rest.textContent = 'отдых 1 мин';
+    acts.insertBefore(rest, acts.firstChild);
+    bindWarmRest(rest);
+  }
+}
+// Отдых после разминки: таймер на 1 мин (пресет не меняется; со «Часами», если включено)
+function bindWarmRest(btn) {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeNumpad();
+    startedAt = null;
+    pausedRemaining = null;
+    cancelAnimationFrame(rafId);
+    LS.remove('levshub_timer_start');
+    LS.remove('levshub_timer_paused');
+    timerDuration = 60000;
+    startTimer();
+    btn.classList.add('on');
+    btn.textContent = 'отдых идёт · 1:00';
+    setTimeout(() => { btn.classList.remove('on'); btn.textContent = 'отдых 1 мин'; }, 2500);
+  });
+}
+function bindWarmups(card) {
+  card.querySelectorAll('.wu-in').forEach(inp => bindWarmInput(card, inp));
+  const rest = card.querySelector('.wu-rest');
+  if (rest) bindWarmRest(rest);
+  const add = card.querySelector('.wu-add');
+  if (add) add.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const block = card.querySelector('.wu-block');
+    const k = block.querySelectorAll('.wu-row').length;
+    block.insertAdjacentHTML('beforeend', warmRowHtml(null, k));
+    const row = block.lastElementChild;
+    row.querySelectorAll('.wu-in').forEach(inp => bindWarmInput(card, inp));
+    openNumpad(row.querySelector('[data-wf="w"]'));
+  });
+}
+function warmText(id, date) {
+  return getWarmups(id, date).map(x => [exportHas(x.w) ? x.w + ' кг' : null, exportHas(x.r) ? String(x.r) : null].filter(Boolean).join(' × ')).filter(Boolean).join(' · ');
+}
+// ----- «1-й подход, похоже, не до отказа» -----
+// Следующий рабочий подход того же дня на весе не меньше, чем в 1-м, дал не меньше повторов.
+// У 3+3 — отдельно по левой и правой стороне. Только текст: на рекорды и силу не влияет.
+function notFailText(id, date) {
+  const sets = getEntrySets(id, date), s0 = sets[0];
+  if (!s0) return '';
+  const w0 = numOrNull(s0.w);
+  if (w0 === null) return '';
+  const uni = isUnilateralId(id) || 'rl' in s0 || 'rr' in s0;
+  const sides = uni ? [['rl', 'левая'], ['rr', 'правая']] : [['r', '']];
+  const hits = [];
+  sides.forEach(sd => {
+    const r0 = numOrNull(s0[sd[0]]);
+    if (r0 === null) return;
+    for (let k = 1; k < sets.length; k++) {
+      const s = sets[k];
+      if (!s) continue;
+      const w = numOrNull(s.w), r = numOrNull(s[sd[0]]);
+      if (w !== null && r !== null && w >= w0 && r >= r0) { hits.push((k + 1) + '-й подход ≥ 1-го' + (sd[1] ? ', ' + sd[1] : '')); break; }
+    }
+  });
+  return hits.length ? '1-й подход, похоже, не до отказа (' + hits.join('; ') + ')' : '';
+}
+// Строки под упражнением в тексте: настройка (и была ли изменена), «не до отказа»
+function exportExtraLines(id, date, indent) {
+  const out = [];
+  const e = getExLog(id)[date];
+  const cur = e && typeof e.setup === 'string' ? e.setup : '';
+  if (cur) {
+    const prev = prevSetupOf(id, date);
+    out.push(indent + (prev && prev !== cur ? 'Настройка изменена: было ' + prev + ' → стало ' + cur : 'Настройка: ' + cur));
+  }
+  const nf = notFailText(id, date);
+  if (nf) out.push(indent + capFirst(nf));
+  return out;
 }
 
 // ================= ЖУРНАЛ ПОДХОДОВ ПО ДНЯМ (v7, с 03.11.2026) =================
@@ -3097,6 +3356,9 @@ function refreshForce(card) {
     if (out) out.textContent = sc === null ? '' : '≈ ' + fmtForce(sc) + ' кг';
     if (i === 0) today = sc;
   });
+  // «1-й подход, похоже, не до отказа» — по записанным подходам этого дня (только текст)
+  const nf = card.querySelector('.nf-line');
+  if (nf) nf.textContent = notFailText(id, date);
   const line = card.querySelector('.force-line');
   if (!line) return;
   // сравнение — только с тренировками в том же зале
@@ -3537,7 +3799,8 @@ function buildExCard(ex) {
       <div class="ex-meta">
         ${isNow && !hasDataToday(ex.id) ? '<div class="now-label">Дальше</div>' : ''}
         <div class="ex-title">${escHtml(titleTxt)}</div>
-        <div class="ex-sub">${ex.sub} · ${ex.sets}${ex.rest ? `<span class="ex-rest"><i class="ti ti-clock"></i>${formatRest(ex.rest)}</span>` : ''}</div>
+        <div class="ex-sub">${ex.sub} · ${ex.sets}${isLeg ? ' · начинай с левой' : ''}${ex.rest ? `<span class="ex-rest"><i class="ti ti-clock"></i>${formatRest(ex.rest)}</span>` : ''}</div>
+        ${setupLineHtml(ex.id)}
       </div>
       ${setsAreaHTML}
       ${ex.tech ? `<button class="tech-btn" data-tech="${ex.id}" aria-label="заметки по технике" title="заметки по технике"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h12.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H5a1.5 1.5 0 0 1-1.5-1.5v-14A1.5 1.5 0 0 1 5 3.5z"/><path d="M8.5 3.5v17"/><path d="M11.75 8.75h3.75M11.75 12.5h3.75"/></svg></button>` : ''}
@@ -3704,6 +3967,9 @@ function bindCardHandlers(card) {
   on('.busy-btn', onBusy);
   on('.free-btn', onFree);
   on('.queue-row', onFree);
+  // Настройка тренажёра и разминка (с 07.12.2026)
+  bindSetupLine(card);
+  bindWarmups(card);
 }
 
 // ----- Ввод подходов 1/2/3 -----
@@ -3727,6 +3993,23 @@ function bindSetsGrid(card) {
       commitSets(card);
       flashIfUp(inp);
       refreshForce(card);
+    });
+  });
+  // 3+3: тап по номеру подхода — «начал с»: л ↔ п. Записанный подход сохраняется сразу,
+  // незаписанный — вместе с повторами (иначе тап по пустой строке создал бы запись из одного веса)
+  card.querySelectorAll('.sg-side').forEach(b => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const row = b.closest('.sg-row');
+      const s = row.dataset.s === 'R' ? 'L' : 'R';
+      row.dataset.s = s;
+      b.dataset.s = s;
+      b.setAttribute('aria-label', 'подход ' + b.firstChild.textContent + ': начал с ' + (s === 'R' ? 'правой' : 'левой'));
+      const i = b.querySelector('i');
+      i.textContent = sideLetter(s);
+      i.classList.remove('flip'); void i.offsetWidth; i.classList.add('flip');
+      const has = ['rl', 'rr'].some(f => { const el = row.querySelector(`[data-f="${f}"]`); return el && el.value.trim() !== ''; });
+      if (has) commitSets(card);
     });
   });
   // RIR: тап по ячейке открывает клавиатуру на повторах этого подхода — там кнопки RIR
@@ -4448,14 +4731,24 @@ function exportSetFull(set, uni) {
     const reps = (exportHas(set.rl) ? set.rl : '—') + ' лев' + (lt ? ' (' + lt + ')' : '') + ' / ' +
       (exportHas(set.rr) ? set.rr : '—') + ' прав' + (rt ? ' (' + rt + ')' : '');
     const base = [w, reps].filter(Boolean).join(' × ');
-    const extra = rirText({ rir: set.rir, p: set.p, n: set.n });
+    const extra = [rirText({ rir: set.rir, p: set.p, n: set.n }), set.s === 'R' ? 'начал с правой' : ''].filter(Boolean).join(', ');
     return extra ? base + ' (' + extra + ')' : base;
   }
   const b = exportSetText(set, uni);
   if (!b) return null;
-  const r = rirText(set);
+  // 3+3: «начал с правой» — только когда начал с правой (левая — правило по умолчанию)
+  const r = [rirText(set), set && set.s === 'R' ? 'начал с правой' : ''].filter(Boolean).join(', ');
   return r ? b + ' (' + r + ')' : b;
 }
+// Разминка перед рабочими подходами: «(разминка: 50 кг × 5) …»
+function entryTextWithWarm(id, date, uni) {
+  const wt = warmText(id, date);
+  return (wt ? '(разминка: ' + wt + ') ' : '') + entryText(getEntrySets(id, date), uni);
+}
+const SETUP_LEGEND = '- Настройка — положение сиденья/спинки тренажёра; «настройка изменена» — отличалась от прошлого раза, силу сравнивать осторожно.';
+const SIDE_LEGEND = '- Начал с правой — в 3+3 первой работала правая сторона.';
+const WARM_LEGEND = '- Разминка — не рабочий подход, в рекорды и объём не идёт.';
+const NOTFAIL_LEGEND = '- 1-й подход, похоже, не до отказа — следующий подход на том же или большем весе дал столько же или больше повторов.';
 function entryText(sets, uni) {
   return sets.map(st => exportSetFull(st, uni || !!(st && ('rl' in st || 'rr' in st)))).filter(Boolean).join(' · ') || '—';
 }
@@ -4477,6 +4770,7 @@ function exportExercise(ex) {
   out.push(ex.num + '. ' + capFirst(ex.name) + (/\)\s*$/.test(ex.name) ? ' — ' + ex.sub : ' (' + ex.sub + ')'));
   out.push(I + 'Схема: ' + ex.sets + (uni ? ' — по ' + count + ' подхода на каждую сторону' : '') + ', отдых ' + formatRest(ex.rest));
   if (ex.hint) out.push(I + (/^важно/i.test(ex.hint) ? ex.hint : 'Важно: ' + ex.hint));
+  if (getSetup(ex.id)) out.push(I + 'Настройка: ' + getSetup(ex.id));
   const rec = exRecord(ex.id);
   out.push(I + 'Рекорд: ' + (rec ? exportSetText(rec.set, uni) + ' — ' + entryWhen(ex.id, rec.date, true) + ' · сила ≈ ' + fmtForce(rec.score) + ' кг' + (orderFlag(ex.id, rec.date) ? ' · другой порядок' : '') : 'не записан'));
   const ld = lastEntryDate(ex.id);
@@ -4485,7 +4779,9 @@ function exportExercise(ex) {
     const imp = getExLog(ex.id)[ld].src === 'import';
     const when = isNoDate(ex.id, ld) ? 'старая запись, дата неизвестна' : fmtDayFull(ld) + (imp ? ', из старых записей' : '') + (isAltGym(ld) ? ', другой зал' : '') + (orderFlag(ex.id, ld) ? ', другой порядок' : '');
     const ls = setScore(lastSets[0], uni);
-    out.push(I + 'Последний раз (' + when + '): ' + entryText(lastSets, uni) + (ls !== null ? ' · сила 1-го подхода ≈ ' + fmtForce(ls) + ' кг' : ''));
+    out.push(I + 'Последний раз (' + when + '): ' + entryTextWithWarm(ex.id, ld, uni) + (ls !== null ? ' · сила 1-го подхода ≈ ' + fmtForce(ls) + ' кг' : ''));
+    // настройка в тот день была другой, чем в прошлый раз; «не до отказа»
+    exportExtraLines(ex.id, ld, I + '  ').filter(l => !/^\s*Настройка: /.test(l)).forEach(l => out.push(l));
   }
   const curNote = typeof saved.n === 'string' ? saved.n.trim() : '';
   if (curNote) out.push(exportBlock('Заметка', saved.n, I));
@@ -4541,6 +4837,10 @@ function buildProgramExport() {
     '- RIR и отказ в 3+3 — отдельно для каждой стороны.',
     ORDER_LEGEND,
     ...(hasSubArchive() ? [SUB_ARCH_LEGEND] : []),
+    SETUP_LEGEND,
+    SIDE_LEGEND,
+    WARM_LEGEND,
+    NOTFAIL_LEGEND,
     '- Негатив: 25–29.11.2026 ~0.5 сек, с 30.11.2026 ~1 сек без отскока — силу этих периодов сравнивать осторожно.',
     '- Считаю только чистые повторы с полной амплитудой.',
     '- Просадки, изменения и детали — в заметках.'
@@ -4934,9 +5234,10 @@ function dayExport(date, orderLabel) {
     const marks = (o ? ordinal(o.n) + ' (по программе ' + ordinal(o.prog) + ')' + (o.after.length ? ', после: ' + o.after.map(exNameOf).join(', ') : '') : '') +
       (bl ? (o ? '; ' : '') + 'был занят → сделал позже' : '');
     return '- ' + capFirst(ex.name) + (ex.isSubArch ? ' (' + ex.sub + ')' : '') +
-      (marks ? ' — ' + marks : '') + ': ' + entryText(getEntrySets(ex.id, date), !!ex.unilateral) +
+      (marks ? ' — ' + marks : '') + ': ' + entryTextWithWarm(ex.id, date, !!ex.unilateral) +
       (br ? '; подходы с перерывом: ' + br : '') +
-      (isNewRecord(ex.id, date) ? ' — новый рекорд' : '');
+      (isNewRecord(ex.id, date) ? ' — новый рекорд' : '') +
+      exportExtraLines(ex.id, date, '  ').map(l => '\n' + l).join('');
   }).join('\n') + (oi && oi.notDone.length ? '\nНе сделано: ' + oi.notDone.map(exNameOf).join(', ') : '');
 }
 function journalHeader(title) {
@@ -4944,6 +5245,7 @@ function journalHeader(title) {
     'Как читать:\n- Подходы по порядку: вес × повторы; 3+3 — повторы «лев / прав».\n' + RIR_LEGEND + '\n' +
     '- RIR и отказ в 3+3 — отдельно для каждой стороны.\n' +
     ORDER_LEGEND + '\n' + (hasSubArchive() ? SUB_ARCH_LEGEND + '\n' : '') +
+    SETUP_LEGEND + '\n' + SIDE_LEGEND + '\n' + WARM_LEGEND + '\n' + NOTFAIL_LEGEND + '\n' +
     '- Негатив: 25–29.11.2026 ~0.5 сек, с 30.11.2026 ~1 сек без отскока — силу этих периодов сравнивать осторожно.\n' +
     '- Считаю только чистые повторы с полной амплитудой.\n\n';
 }
@@ -5959,6 +6261,22 @@ function backupV84() {
     localStorage.setItem('levshub_mig_v84', todayISO());
   } catch (e) {
     console.error('[levshub] резервная копия v8.4 не записана', e);
+  }
+}
+// ----- v8.5 (07.12.2026): настройка тренажёра, «начал с», разминка, «не до отказа» — копия данных -----
+// Данные не меняются: новые поля появляются только в новых записях, старые показываются как раньше.
+const V85_BACKUP_KEY = 'levshub_backup_v85';
+function backupV85() {
+  if (LS.getRaw('levshub_mig_v85')) return;
+  try {
+    if (localStorage.getItem(V85_BACKUP_KEY) === null) {
+      const json = JSON.stringify({ created: new Date().toISOString(), app: "lev'shub", keys: collectAllData(false) });
+      localStorage.setItem(V85_BACKUP_KEY, json);
+      if (localStorage.getItem(V85_BACKUP_KEY) !== json) return;
+    }
+    localStorage.setItem('levshub_mig_v85', todayISO());
+  } catch (e) {
+    console.error('[levshub] резервная копия v8.5 не записана', e);
   }
 }
 
@@ -7272,6 +7590,8 @@ async function pushLogDirty(uid) {
     if (e.src) meta.src = e.src;
     if (e.nodate) meta.nodate = true;
     if (e.arch) meta.arch = e.arch;
+    if (typeof e.setup === 'string' && e.setup) meta.setup = e.setup; // снимок настройки тренажёра (07.12.2026)
+    if (Array.isArray(e.wu) && e.wu.length) meta.wu = e.wu;         // разминка (07.12.2026)
     rows.push({ user_id: uid, exercise_id: id, day: day, sets: Array.isArray(e.sets) ? e.sets : [], meta: meta, t: e.t || 1 });
     sent[k] = e.t;
   });
@@ -7579,7 +7899,7 @@ function initCloud() {
 // данные придут из облака уже в новом виде. Ставим отметки, чтобы переносы не наплодили пустых записей.
 const FRESH_DEVICE = ['levshub_workout', 'levshub_workout_A', 'levshub_workout_B', LOG_KEY].every(k => localStorage.getItem(k) === null);
 if (FRESH_DEVICE) {
-  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84'].forEach(k => {
+  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85'].forEach(k => {
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, todayISO()); } catch (e) {}
   });
 } else {
@@ -7597,6 +7917,7 @@ if (FRESH_DEVICE) {
   migrateV82(); // v8.2: копия данных, прошлые замеры 05.11 · 10.11 · 29.11 во вкладку «Замеры»
   backupV83(); // v8.3: копия данных перед «занят» v2 (замены убраны из интерфейса, очередь)
   backupV84(); // v8.4: копия данных перед шеей 3 подхода, наклонами в стороны и порядком в выгрузке
+  backupV85(); // v8.5: копия данных перед настройкой тренажёра, «начал с», разминкой и «не до отказа»
 }
 runSplash();
 const initialPreset = loadTimerPreset();
