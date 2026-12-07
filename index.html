@@ -1206,7 +1206,21 @@
   .wu-actions { display: flex; justify-content: flex-end; gap: 14px; }
   .wu-actions button { font-size: 11px; color: var(--muted); letter-spacing: 0.2px; padding: 2px 0; transition: color 150ms ease, opacity 150ms ease; }
   .wu-actions button:active { opacity: 0.6; }
-  .wu-actions .wu-rest.on { color: var(--red); }
+  .wu-actions { align-items: baseline; }
+  /* эксперимент с разминкой (08.12.2026): на трёх упражнениях ссылка заметнее */
+  .wu-actions .wu-add.exp { color: var(--red); font-weight: 600; display: inline-flex; align-items: baseline; gap: 6px; }
+  .wu-add.exp span { font-size: 9.5px; font-weight: 500; letter-spacing: 0.3px; color: var(--accent-text); border: 1px solid rgba(var(--accent-rgb),0.45); border-radius: 5px; padding: 0 4px; }
+  .wu-note { font-size: 11px; color: var(--red); letter-spacing: 0.2px; animation: setupIn 260ms cubic-bezier(.22,1,.36,1) both; transition: opacity 360ms ease, filter 360ms ease; }
+  .wu-note.out, .wu-hint.out { opacity: 0; filter: blur(2px); }
+  .wu-row.draft .wu-in { border-style: solid; border-color: rgba(var(--red-rgb),0.35); color: var(--cream); }
+  .wu-save {
+    height: 30px; width: 100%; border-radius: 8px;
+    background: var(--red); color: var(--on-red); font-size: 15px;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: transform 100ms ease;
+  }
+  .wu-save:active { transform: scale(0.94); }
+  .wu-hint { font-size: 10.5px; color: var(--muted); letter-spacing: 0.2px; margin: -2px 0 0 22px; animation: setupIn 300ms cubic-bezier(.22,1,.36,1) 60ms both; transition: opacity 280ms ease, filter 280ms ease; }
   .wu-row { display: grid; grid-template-columns: 16px 1fr 1fr 46px; gap: 6px; align-items: center; animation: setupIn 260ms cubic-bezier(.22,1,.36,1) both; }
   .wu-block.uni .wu-row { grid-template-columns: 20px 1fr 2fr 46px; }
   .wu-n { font-size: 10px; color: var(--muted); text-align: center; letter-spacing: 0.3px; }
@@ -2875,7 +2889,9 @@ function buildSetsBlock(ex, date) {
   const wu = (en && Array.isArray(en.wu)) ? en.wu : [];
   return `<div class="sets-block">
         <div class="wu-block${uni ? ' uni' : ''}">
-          <div class="wu-actions">${wu.length ? '<button type="button" class="wu-rest">отдых 1 мин</button>' : ''}<button type="button" class="wu-add">+ разминка</button></div>
+          <div class="wu-actions">${WARM_EXPERIMENT.indexOf(ex.id) >= 0
+            ? '<button type="button" class="wu-add exp">+ разминка<span>эксперимент</span></button>'
+            : '<button type="button" class="wu-add">+ разминка</button>'}</div>
           ${wu.map((x, k) => warmRowHtml(x, k)).join('')}
         </div>
         <div class="sets-grid${uni ? ' uni' : ''}">${head}${rows}</div>
@@ -2883,10 +2899,12 @@ function buildSetsBlock(ex, date) {
       </div>`;
 }
 function sideLetter(s) { return s === 'R' ? 'п' : s === 'L' ? 'л' : ''; }
-function warmRowHtml(x, k) {
+// draft — новая строка с подставленным весом: в журнал идёт по галочке (её можно сначала поправить)
+function warmRowHtml(x, k, draft) {
   const v = (f) => (x && exportHas(x[f])) ? x[f] : '';
   const inp = (f, lbl) => `<input class="wu-in np-input" type="text" inputmode="none" readonly data-wf="${f}" data-label="разминка ${k + 1} · ${lbl}" value="${v(f)}" placeholder="${lbl}" aria-label="разминка ${k + 1} · ${lbl}">`;
-  return `<div class="wu-row"><span class="wu-n" title="разминка">р</span>${inp('w', 'кг')}${inp('r', 'повт')}<span></span></div>`;
+  return `<div class="wu-row${draft ? ' draft' : ''}"><span class="wu-n" title="разминка">р</span>${inp('w', 'кг')}${inp('r', 'повт')}` +
+    (draft ? '<button type="button" class="wu-save" aria-label="сохранить разминку"><i class="ti ti-check"></i></button></div><div class="wu-hint">~75% × 5, далеко от отказа</div>' : '<span></span></div>');
 }
 
 // Собирает подходы из полей карточки и сохраняет.
@@ -3032,9 +3050,10 @@ function saveWarmups(id, date, list) {
   LS.set(LOG_KEY, log);
   markLogDirty(id, date);
 }
+// Сохранённые строки разминки (черновик «+ разминка» в журнал не идёт, пока не нажата галочка)
 function commitWarmups(card) {
   const list = [];
-  card.querySelectorAll('.wu-row').forEach(row => {
+  card.querySelectorAll('.wu-row:not(.draft)').forEach(row => {
     const v = (f) => { const el = row.querySelector(`[data-wf="${f}"]`); return el ? normVal(el.value.trim()) : null; };
     list.push({ w: v('w'), r: v('r') });
   });
@@ -3042,53 +3061,77 @@ function commitWarmups(card) {
 }
 function bindWarmInput(card, inp) {
   makeNumeric(inp);
-  inp.addEventListener('input', () => { commitWarmups(card); paintWarmRest(card); });
+  inp.addEventListener('input', () => { if (!inp.closest('.wu-row.draft')) commitWarmups(card); });
 }
-function paintWarmRest(card) {
+// ----- Подсказка веса разминки (эксперимент с 08.12.2026) -----
+// ~75% от веса 1-го рабочего подхода в прошлый раз, 5 повторов. Округление вниз — до ближайшего веса,
+// который уже был в истории этого упражнения; такого нет — до шага 2.5 кг, у гантелей — до чётного (шаг 2 кг).
+const WARM_PCT = 0.75, WARM_REPS = 5;
+const WARM_EXPERIMENT = ['reverse_pec_deck', 'low_row', 'preacher_curl'];
+const EXP_LEGEND = '- Эксперимент с разминкой (~75% × 5) с 08.12.2026: обратный пек-дек, тяга одной рукой, Скотт — сравнить, реже ли пометка «1-й подход, похоже, не до отказа».';
+function isDumbbellEx(ex) { return !!ex && /гантел|\bDB\b/i.test(ex.name + ' ' + (ex.sub || '')); }
+function warmSuggestW(card) {
+  const id = card.dataset.id, date = card.dataset.date || todayISO(), ex = findExById(id);
+  const pd = prevEntryDate(id, date);
+  let base = pd ? numOrNull((getEntrySets(id, pd)[0] || {}).w) : null;
+  if (base === null) { // прошлой тренировки нет — от веса 1-го подхода в карточке
+    const el = card.querySelector('.sg-row [data-f="w"]');
+    base = el ? numOrNull(normVal(el.value.trim())) : null;
+  }
+  if (base === null || base <= 0) return null;
+  const target = base * WARM_PCT;
+  const seen = [];
+  exLogDates(id).forEach(d => (getExLog(id)[d].sets || []).forEach(s => { const w = s ? numOrNull(s.w) : null; if (w !== null && w > 0) seen.push(w); }));
+  const fit = seen.filter(w => w <= target + 1e-9);
+  if (fit.length) return Math.max.apply(null, fit);
+  const step = isDumbbellEx(ex) ? 2 : 2.5;
+  const w = Math.floor(target / step + 1e-9) * step;
+  return w > 0 ? Math.round(w * 100) / 100 : null;
+}
+// Отдых после разминки — 1:30 через тот же таймер (и «Часы», если включены); пресет таймера не меняется
+function startWarmRest(card) {
+  startedAt = null;
+  pausedRemaining = null;
+  cancelAnimationFrame(rafId);
+  LS.remove('levshub_timer_start');
+  LS.remove('levshub_timer_paused');
+  timerDuration = 90000;
+  startTimer();
   const acts = card.querySelector('.wu-actions');
   if (!acts) return;
-  const any = Array.from(card.querySelectorAll('.wu-in')).some(i => i.value.trim() !== '');
-  let rest = acts.querySelector('.wu-rest');
-  if (any && !rest) {
-    rest = document.createElement('button');
-    rest.type = 'button';
-    rest.className = 'wu-rest';
-    rest.textContent = 'отдых 1 мин';
-    acts.insertBefore(rest, acts.firstChild);
-    bindWarmRest(rest);
-  }
+  acts.querySelectorAll('.wu-note').forEach(n => n.remove());
+  const note = document.createElement('span');
+  note.className = 'wu-note';
+  note.textContent = 'отдых 1:30 идёт';
+  acts.insertBefore(note, acts.firstChild);
+  setTimeout(() => { note.classList.add('out'); setTimeout(() => note.remove(), 400); }, 2600);
 }
-// Отдых после разминки: таймер на 1 мин (пресет не меняется; со «Часами», если включено)
-function bindWarmRest(btn) {
-  btn.addEventListener('click', (e) => {
+function addWarmDraft(card) {
+  const block = card.querySelector('.wu-block');
+  const have = block.querySelector('.wu-row.draft');
+  if (have) { openNumpad(have.querySelector('[data-wf="w"]')); return; }
+  const k = block.querySelectorAll('.wu-row').length;
+  const w = warmSuggestW(card);
+  block.insertAdjacentHTML('beforeend', warmRowHtml({ w: w, r: WARM_REPS }, k, true));
+  const row = block.querySelector('.wu-row.draft');
+  row.querySelectorAll('.wu-in').forEach(inp => bindWarmInput(card, inp));
+  row.querySelector('.wu-save').addEventListener('click', (e) => {
     e.stopPropagation();
     closeNumpad();
-    startedAt = null;
-    pausedRemaining = null;
-    cancelAnimationFrame(rafId);
-    LS.remove('levshub_timer_start');
-    LS.remove('levshub_timer_paused');
-    timerDuration = 60000;
-    startTimer();
-    btn.classList.add('on');
-    btn.textContent = 'отдых идёт · 1:00';
-    setTimeout(() => { btn.classList.remove('on'); btn.textContent = 'отдых 1 мин'; }, 2500);
+    const v = (f) => normVal(row.querySelector(`[data-wf="${f}"]`).value.trim());
+    if (v('w') === null && v('r') === null) return;
+    row.classList.remove('draft');
+    row.querySelector('.wu-save').replaceWith(document.createElement('span'));
+    const hint = block.querySelector('.wu-hint');
+    if (hint) { hint.classList.add('out'); setTimeout(() => hint.remove(), 300); }
+    commitWarmups(card);
+    startWarmRest(card);
   });
 }
 function bindWarmups(card) {
   card.querySelectorAll('.wu-in').forEach(inp => bindWarmInput(card, inp));
-  const rest = card.querySelector('.wu-rest');
-  if (rest) bindWarmRest(rest);
   const add = card.querySelector('.wu-add');
-  if (add) add.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const block = card.querySelector('.wu-block');
-    const k = block.querySelectorAll('.wu-row').length;
-    block.insertAdjacentHTML('beforeend', warmRowHtml(null, k));
-    const row = block.lastElementChild;
-    row.querySelectorAll('.wu-in').forEach(inp => bindWarmInput(card, inp));
-    openNumpad(row.querySelector('[data-wf="w"]'));
-  });
+  if (add) add.addEventListener('click', (e) => { e.stopPropagation(); addWarmDraft(card); });
 }
 function warmText(id, date) {
   return getWarmups(id, date).map(x => [exportHas(x.w) ? x.w + ' кг' : null, exportHas(x.r) ? String(x.r) : null].filter(Boolean).join(' × ')).filter(Boolean).join(' · ');
@@ -4841,6 +4884,7 @@ function buildProgramExport() {
     SIDE_LEGEND,
     WARM_LEGEND,
     NOTFAIL_LEGEND,
+    EXP_LEGEND,
     '- Негатив: 25–29.11.2026 ~0.5 сек, с 30.11.2026 ~1 сек без отскока — силу этих периодов сравнивать осторожно.',
     '- Считаю только чистые повторы с полной амплитудой.',
     '- Просадки, изменения и детали — в заметках.'
@@ -5245,7 +5289,7 @@ function journalHeader(title) {
     'Как читать:\n- Подходы по порядку: вес × повторы; 3+3 — повторы «лев / прав».\n' + RIR_LEGEND + '\n' +
     '- RIR и отказ в 3+3 — отдельно для каждой стороны.\n' +
     ORDER_LEGEND + '\n' + (hasSubArchive() ? SUB_ARCH_LEGEND + '\n' : '') +
-    SETUP_LEGEND + '\n' + SIDE_LEGEND + '\n' + WARM_LEGEND + '\n' + NOTFAIL_LEGEND + '\n' +
+    SETUP_LEGEND + '\n' + SIDE_LEGEND + '\n' + WARM_LEGEND + '\n' + NOTFAIL_LEGEND + '\n' + EXP_LEGEND + '\n' +
     '- Негатив: 25–29.11.2026 ~0.5 сек, с 30.11.2026 ~1 сек без отскока — силу этих периодов сравнивать осторожно.\n' +
     '- Считаю только чистые повторы с полной амплитудой.\n\n';
 }
@@ -6277,6 +6321,21 @@ function backupV85() {
     localStorage.setItem('levshub_mig_v85', todayISO());
   } catch (e) {
     console.error('[levshub] резервная копия v8.5 не записана', e);
+  }
+}
+// ----- v8.6 (08.12.2026): подсказка веса разминки, эксперимент на трёх упражнениях — копия данных -----
+const V86_BACKUP_KEY = 'levshub_backup_v86';
+function backupV86() {
+  if (LS.getRaw('levshub_mig_v86')) return;
+  try {
+    if (localStorage.getItem(V86_BACKUP_KEY) === null) {
+      const json = JSON.stringify({ created: new Date().toISOString(), app: "lev'shub", keys: collectAllData(false) });
+      localStorage.setItem(V86_BACKUP_KEY, json);
+      if (localStorage.getItem(V86_BACKUP_KEY) !== json) return;
+    }
+    localStorage.setItem('levshub_mig_v86', todayISO());
+  } catch (e) {
+    console.error('[levshub] резервная копия v8.6 не записана', e);
   }
 }
 
@@ -7899,7 +7958,7 @@ function initCloud() {
 // данные придут из облака уже в новом виде. Ставим отметки, чтобы переносы не наплодили пустых записей.
 const FRESH_DEVICE = ['levshub_workout', 'levshub_workout_A', 'levshub_workout_B', LOG_KEY].every(k => localStorage.getItem(k) === null);
 if (FRESH_DEVICE) {
-  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85'].forEach(k => {
+  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86'].forEach(k => {
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, todayISO()); } catch (e) {}
   });
 } else {
@@ -7918,6 +7977,7 @@ if (FRESH_DEVICE) {
   backupV83(); // v8.3: копия данных перед «занят» v2 (замены убраны из интерфейса, очередь)
   backupV84(); // v8.4: копия данных перед шеей 3 подхода, наклонами в стороны и порядком в выгрузке
   backupV85(); // v8.5: копия данных перед настройкой тренажёра, «начал с», разминкой и «не до отказа»
+  backupV86(); // v8.6: копия данных перед подсказкой веса разминки
 }
 runSplash();
 const initialPreset = loadTimerPreset();
