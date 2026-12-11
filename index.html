@@ -474,6 +474,33 @@
     letter-spacing: 0.3px;
   }
   .ex-rest i { font-size: 11px; opacity: 0.7; }
+  /* ⓘ у времени отдыха и панель с объяснением (v8.6, с 11.12.2026) */
+  .rest-info {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; margin: -4px -4px -4px 1px;
+    color: var(--cream); border-radius: 50%;
+    transition: transform 120ms ease, background 150ms ease;
+  }
+  .rest-info i { font-size: 13px; opacity: 0.75; }
+  .rest-info:active { transform: scale(0.88); background: rgba(var(--ink-rgb),0.06); }
+  .rest-pop {
+    position: fixed; z-index: 240;
+    padding: 12px 14px 13px;
+    border-radius: 14px;
+    background: rgba(var(--card-rgb),0.9);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    border: 1px solid var(--border-2);
+    box-shadow: 0 16px 36px rgba(0,0,0,0.16), 0 2px 6px rgba(0,0,0,0.06);
+    opacity: 0; transform: translateY(-4px) scale(0.97); filter: blur(2px);
+    transition: opacity 220ms ease, transform 260ms cubic-bezier(.22,1,.36,1), filter 220ms ease;
+    pointer-events: none;
+  }
+  .rest-pop.show { opacity: 1; transform: none; filter: none; pointer-events: auto; }
+  .rest-pop .rp-k { display: flex; align-items: center; gap: 5px; font-size: 10.5px; letter-spacing: 0.5px; color: var(--muted); text-transform: uppercase; margin-bottom: 5px; }
+  .rest-pop .rp-k i { font-size: 12px; }
+  .rest-pop .rp-t { font-size: 13px; line-height: 1.5; color: var(--text-soft); }
+  @media (prefers-reduced-motion: reduce) { .rest-pop, .rest-pop.show { transform: none; filter: none; transition: opacity 200ms ease; } }
   .yt-btn {
     color: var(--warn);
     font-size: 22px;
@@ -2375,58 +2402,92 @@ const TECH_SEATED_LEG_CURL = `
   </ul>
 `;
 
+// ----- Отдых: объяснение по значку ⓘ (v8.6, с 11.12.2026) -----
+// restInfo — текст для всплывающей панели у времени отдыха; restSwitch (у 3+3 / 2+2) — секунды
+// между левой и правой стороной (0 — сразу), rest — отдых после пары сторон.
+const RI_UNI = 'Левая → сразу правая → отдых 1 мин → снова левая. Пока работает одна сторона, другая уже отдыхает — так что каждая сторона отдыхает около 1.5 мин. Этого хватает: по исследованиям, отдых дольше ~1.5 мин почти не добавляет роста мышц.';
+const RI_LEG_EXT = 'Левая → сразу правая → отдых 1.5 мин → снова левая. Каждая нога в итоге отдыхает около 2 мин — для квадрицепса этого хватает.';
+const RI_ROW = 'Левая → если сбилось дыхание, передохни до 30 сек → правая → отдых 1.5 мин → снова левая. Спина — большая мышца, короткая передышка между сторонами нормальна и росту не мешает.';
+const RI_HEAVY = 'Тяжёлое базовое упражнение — отдыхай 3 мин, чтобы следующий подход вышел почти таким же по весу и повторам.';
+const RI_ISO = 'Отдых 2 мин. Можно 1.5–3 мин по самочувствию: главное — восстановиться к следующему подходу.';
+const RI_ABS = 'Отдых 1 мин: пресс восстанавливается быстро.';
+const RI_NECK = 'Отдых 2 мин. Шея — без рывков; острая боль, покалывание или головокружение — стоп.';
+
 // unilateral: true → упражнение делается по сторонам: отдельные счётчики
 // подходов (две колонки) и отдельные повторы слева/справа.
+// v8.6 (с 11.12.2026): махи — 2-м (сразу после наклонного жима); id и история не меняются.
+// Порядок дней до 11.12.2026 — в ORDER_BEFORE_V86 (по нему считается «другой порядок» в старых днях).
 const trainingA = [
   // С 24.11.2026 (v8.1): наклонный жим — новая карточка; жим от груди — в архиве со всей историей
-  { id: 'incline_chest_press', num: 1, name: 'наклонный жим', sub: 'Incline Chest Press', sets: '3×5-9', rest: 180, work: { chest: 1, front_delts: 0.5, triceps: 0.5 }, url: '' },
-  { id: 'shoulder_press', num: 2, name: 'жим плеч', sub: 'Shoulder Press', sets: '3×5-9', rest: 180, work: { front_delts: 1, mid_delts: 0.5, triceps: 0.5 }, url: 'https://youtube.com/shorts/lC9uiTqYH84?is=_g4ItfNvBMRiUnXt' },
-  { id: 'pec_fly', num: 3, name: 'сведение рук', sub: 'Pectoral', sets: '3×5-9', rest: 120, hint: 'по одной руке заканчивать', work: { chest: 1 }, url: 'https://youtube.com/shorts/tByJiJj9n0U?is=U_ARILKFH2tixe2S' },
-  { id: 'delts_machine', num: 4, name: 'дельты в тренажёре', sub: 'Delts Machine', sets: '2×5-9', rest: 120, hint: 'считаю только чистые повторы — руки до уровня плеч, без рывка', work: { mid_delts: 1 }, url: 'https://youtube.com/shorts/78hk4Fy_kDA?is=unzsenWO7tAKGqns' },
-  { id: 'triceps_pushdown', num: 5, name: 'трицепс на блоке', sub: 'Triceps Pushdown', sets: '2×5-9', rest: 120, hint: 'локти неподвижно у корпуса, блок на уровне головы, V-образный гриф', work: { triceps: 1 }, url: 'https://youtube.com/shorts/NMY70SP-OHY?si=4jPio5STfDrrKV8_' },
-  { id: 'cable_lateral_raise', num: 6, name: 'махи в стороны на блоке одной рукой', sub: 'Single-Arm Cable Lateral Raise', sets: '3+3×6-10', rest: 60, unilateral: true, hint: 'Все подходы на 8.05 кг. До 10 повторов на слабой стороне → 9 кг', work: { mid_delts: 1 }, url: '' },
-  { id: 'overhead_cable_extension', num: 7, name: 'разгибание из-за головы на блоке', sub: 'Overhead Cable Extension', sets: '3×5-9', rest: 120, tech: TECH_OVERHEAD_EXT, work: { triceps: 1 }, url: 'https://www.youtube.com/shorts/0IM1J_GmQ34?feature=share' },
+  { id: 'incline_chest_press', num: 1, name: 'наклонный жим', sub: 'Incline Chest Press', sets: '3×5-9', rest: 180, restInfo: RI_HEAVY, work: { chest: 1, front_delts: 0.5, triceps: 0.5 }, url: '' },
+  { id: 'cable_lateral_raise', num: 2, name: 'махи в стороны на блоке одной рукой', sub: 'Single-Arm Cable Lateral Raise', sets: '3+3×6-10', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'Все подходы на 8.05 кг. До 10 повторов на слабой стороне → 9 кг', work: { mid_delts: 1 }, url: '' },
+  { id: 'shoulder_press', num: 3, name: 'жим плеч', sub: 'Shoulder Press', sets: '3×5-9', rest: 180, restInfo: RI_HEAVY, work: { front_delts: 1, mid_delts: 0.5, triceps: 0.5 }, url: 'https://youtube.com/shorts/lC9uiTqYH84?is=_g4ItfNvBMRiUnXt' },
+  { id: 'pec_fly', num: 4, name: 'сведение рук', sub: 'Pectoral', sets: '3×5-9', rest: 120, restInfo: RI_ISO, hint: 'по одной руке заканчивать', work: { chest: 1 }, url: 'https://youtube.com/shorts/tByJiJj9n0U?is=U_ARILKFH2tixe2S' },
+  { id: 'delts_machine', num: 5, name: 'дельты в тренажёре', sub: 'Delts Machine', sets: '2×5-9', rest: 120, restInfo: RI_ISO, hint: 'считаю только чистые повторы — руки до уровня плеч, без рывка', work: { mid_delts: 1 }, url: 'https://youtube.com/shorts/78hk4Fy_kDA?is=unzsenWO7tAKGqns' },
+  { id: 'triceps_pushdown', num: 6, name: 'трицепс на блоке', sub: 'Triceps Pushdown', sets: '2×5-9', rest: 120, restInfo: RI_ISO, hint: 'локти неподвижно у корпуса, блок на уровне головы, V-образный гриф', work: { triceps: 1 }, url: 'https://youtube.com/shorts/NMY70SP-OHY?si=4jPio5STfDrrKV8_' },
+  { id: 'overhead_cable_extension', num: 7, name: 'разгибание из-за головы на блоке', sub: 'Overhead Cable Extension', sets: '3×5-9', rest: 120, restInfo: RI_ISO, hint: 'Отказ — внизу, в растянутой точке, в самом начале подъёма. Середина кажется лёгкой — это нормально для этого упражнения.', tech: TECH_OVERHEAD_EXT, work: { triceps: 1 }, url: 'https://www.youtube.com/shorts/0IM1J_GmQ34?feature=share' },
   // Икры в Push (с кофеином) — отдельная карточка со своей историей; икры в Legs — calf_raise
-  { id: 'calf_raise_push', num: 8, name: 'подъёмы на икры · push', sub: 'Calf Raise', sets: '3+3×6-10', rest: 60, unilateral: true, work: { calves: 1 }, url: 'https://www.youtube.com/shorts/4rfJPBk2yuM?feature=share' },
+  { id: 'calf_raise_push', num: 8, name: 'подъёмы на икры · push', sub: 'Calf Raise', sets: '3+3×6-10', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, work: { calves: 1 }, url: 'https://www.youtube.com/shorts/4rfJPBk2yuM?feature=share' },
   // С 30.11.2026 (v8.2): шея — в конце Push; с 01.12.2026 — по 3 подхода (тот же id — история на месте)
-  { id: 'neck_flexion', num: 9, name: 'сгибание шеи лёжа', sub: 'Neck Flexion', sets: '3×8-12', rest: 120, hint: 'лёжа на спине, голова за краем скамьи, блин на лбу на сложенном полотенце; первые 2 недели за 1–2 повтора до отказа; дышать, без рывков; острая боль, покалывание или головокружение — стоп.', tech: TECH_NECK_FLEXION, work: { neck_flex: 1 }, url: '' },
-  { id: 'neck_extension', num: 10, name: 'разгибание шеи лёжа', sub: 'Neck Extension', sets: '3×8-12', rest: 120, hint: 'лёжа на животе, голова за краем скамьи, блин на затылке на полотенце или упряжь; те же правила.', tech: TECH_NECK_EXTENSION, work: { neck_ext: 1 }, url: '' }
+  { id: 'neck_flexion', num: 9, name: 'сгибание шеи лёжа', sub: 'Neck Flexion', sets: '3×8-12', rest: 120, restInfo: RI_NECK, hint: 'лёжа на спине, голова за краем скамьи, блин на лбу на сложенном полотенце; первые 2 недели за 1–2 повтора до отказа; дышать, без рывков; острая боль, покалывание или головокружение — стоп.', tech: TECH_NECK_FLEXION, work: { neck_flex: 1 }, url: '' },
+  { id: 'neck_extension', num: 10, name: 'разгибание шеи лёжа', sub: 'Neck Extension', sets: '3×8-12', rest: 120, restInfo: RI_NECK, hint: 'лёжа на животе, голова за краем скамьи, блин на затылке на полотенце или упряжь; те же правила.', tech: TECH_NECK_EXTENSION, work: { neck_ext: 1 }, url: '' }
 ];
 const trainingB = [
-  { id: 'lat_pulldown', num: 1, name: 'тяга верхнего блока', sub: 'Lat Pulldown', sets: '3×5-9', rest: 180, work: { back: 1, rear_delts: 0.5, biceps: 0.5 }, url: 'https://m.youtube.com/shorts/ViA3Ws4Ezak?feature=share' },
+  { id: 'lat_pulldown', num: 1, name: 'тяга верхнего блока', sub: 'Lat Pulldown', sets: '3×5-9', rest: 180, restInfo: RI_HEAVY, work: { back: 1, rear_delts: 0.5, biceps: 0.5 }, url: 'https://m.youtube.com/shorts/ViA3Ws4Ezak?feature=share' },
   // С 25.11.2026 снова одной рукой (тот же id low_row — вся прежняя история и рекорды на месте);
   // двумя руками стек тяжелее веса тела — карточка «двумя руками» в архиве со всей историей.
-  { id: 'low_row', num: 2, name: 'горизонтальная тяга одной рукой', sub: 'Single-Arm Low Row', sets: '3+3×5-9', rest: 120, unilateral: true, tech: TECH_LOW_ROW, work: { back: 1, rear_delts: 0.5, biceps: 0.5 }, url: 'https://www.youtube.com/shorts/bLVeOunB-c0?feature=share' },
-  { id: 'reverse_pec_deck', num: 3, name: 'обратный пек дек', sub: 'Reverse Pec Deck', sets: '2×6-10', rest: 120, hint: 'Стек кончается — после покупки пина вешать блины', work: { rear_delts: 1 }, url: 'https://www.youtube.com/shorts/5JYeo9hgIC8?feature=share' },
-  { id: 'incline_db_curl', num: 4, name: 'наклонный подъём гантелей', sub: 'Incline DB Curl', sets: '2×5-9', rest: 120, hint: '20 кг до 8 повторов → потом 22', work: { biceps: 1 }, url: 'https://youtube.com/shorts/uCUaRFlA9vE?si=_q-PSgOpB3iQviPn' },
+  // С 11.12.2026: отдых 1.5 мин после пары (было 2), между сторонами — до 30 сек
+  { id: 'low_row', num: 2, name: 'горизонтальная тяга одной рукой', sub: 'Single-Arm Low Row', sets: '3+3×5-9', rest: 90, restSwitch: 30, restInfo: RI_ROW, unilateral: true, tech: TECH_LOW_ROW, work: { back: 1, rear_delts: 0.5, biceps: 0.5 }, url: 'https://www.youtube.com/shorts/bLVeOunB-c0?feature=share' },
+  // С 11.12.2026: обратный пек-дек одной рукой — новая карточка (новая точка отсчёта);
+  // прежний обратный пек-дек (двумя руками) — в архиве со всей историей, рекордами и заметками
+  { id: 'reverse_pec_deck_single', num: 3, name: 'обратный пек-дек одной рукой', sub: 'Single-Arm Reverse Pec Deck', sets: '2+2×6-10', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'Рука уходит через корпус — больше растяжение. Перед рабочими — разминка (левое плечо). Боль больше 3/10 — стоп.', work: { rear_delts: 1 }, url: '' },
+  { id: 'incline_db_curl', num: 4, name: 'наклонный подъём гантелей', sub: 'Incline DB Curl', sets: '2×5-9', rest: 120, restInfo: RI_ISO, hint: '20 кг до 8 повторов → потом 22', work: { biceps: 1 }, url: 'https://youtube.com/shorts/uCUaRFlA9vE?si=_q-PSgOpB3iQviPn' },
   // С 10.11.2026 пресс — скручивания на наклонной скамье; подъёмы ног — в архиве со своей историей
-  { id: 'decline_crunch', num: 5, name: 'скручивания на наклонной скамье с весом', sub: 'Decline Weighted Crunch', sets: '3×6-12', rest: 60, tech: TECH_DECLINE_CRUNCH, work: { abs: 1 }, url: '' },
+  { id: 'decline_crunch', num: 5, name: 'скручивания на наклонной скамье с весом', sub: 'Decline Weighted Crunch', sets: '3×6-12', rest: 60, restInfo: RI_ABS, tech: TECH_DECLINE_CRUNCH, work: { abs: 1 }, url: '' },
   // С 21.10.2026: бицепс — сначала наклонные, потом Скотт (сгибание рук в тренажёре → архив)
-  { id: 'preacher_curl', num: 6, name: 'подъём на скамье Скотта', sub: 'Preacher Curl · гантели или EZ-гриф', sets: '2×5-9', rest: 120, hint: 'Полная амплитуда, внизу не бросать руку, негатив под контролем', work: { biceps: 1 }, url: 'https://www.youtube.com/shorts/ExDxpOgCM-w?feature=share' },
-  { id: 'wrist_curl', num: 7, name: 'сгибание запястий', sub: 'Wrist Curl', sets: '2×6-10', rest: 120, work: { forearms: 1 }, url: 'https://youtu.be/qMtmHwaCmYI?t=16' },
-  { id: 'reverse_cable_curl', num: 8, name: 'обратный подъём на блоке', sub: 'Reverse Cable Curl', sets: '3×6-10', rest: 120, work: { forearms: 1, biceps: 0.5 }, url: 'https://www.youtube.com/shorts/KY_c3LkPZa8?feature=share' },
+  { id: 'preacher_curl', num: 6, name: 'подъём на скамье Скотта', sub: 'Preacher Curl · гантели или EZ-гриф', sets: '2×5-9', rest: 120, restInfo: RI_ISO, hint: 'Полная амплитуда, внизу не бросать руку, негатив под контролем', work: { biceps: 1 }, url: 'https://www.youtube.com/shorts/ExDxpOgCM-w?feature=share' },
+  { id: 'wrist_curl', num: 7, name: 'сгибание запястий', sub: 'Wrist Curl', sets: '2×6-10', rest: 120, restInfo: RI_ISO, work: { forearms: 1 }, url: 'https://youtu.be/qMtmHwaCmYI?t=16' },
+  { id: 'reverse_cable_curl', num: 8, name: 'обратный подъём на блоке', sub: 'Reverse Cable Curl', sets: '3×6-10', rest: 120, restInfo: RI_ISO, work: { forearms: 1, biceps: 0.5 }, url: 'https://www.youtube.com/shorts/KY_c3LkPZa8?feature=share' },
   // С 24.11.2026 (v8.1)
-  { id: 'shrugs', num: 9, name: 'шраги', sub: 'Shrugs · гантели или Смит', sets: '3×6-10', rest: 120, hint: 'Пауза 1 сек наверху, плечи к ушам, без вращения', work: { traps: 1 }, url: '' },
+  { id: 'shrugs', num: 9, name: 'шраги', sub: 'Shrugs · гантели или Смит', sets: '3×6-10', rest: 120, restInfo: RI_ISO, hint: 'Пауза 1 сек наверху, плечи к ушам, без вращения', work: { traps: 1 }, url: '' },
   // С 01.12.2026: шея в стороны — в конце Pull
-  { id: 'neck_lateral_flexion', num: 10, name: 'наклоны шеи в стороны', sub: 'Neck Lateral Flexion', sets: '3+3×8-12', rest: 60, unilateral: true, tech: TECH_NECK_LATERAL, work: { neck_lat: 1 }, url: '' }
+  { id: 'neck_lateral_flexion', num: 10, name: 'наклоны шеи в стороны', sub: 'Neck Lateral Flexion', sets: '3+3×8-12', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, tech: TECH_NECK_LATERAL, work: { neck_lat: 1 }, url: '' }
 ];
 const trainingC = [
   // С 24.11.2026 (v8.1): жим ногами — в архиве со всей историей
-  { id: 'seated_leg_curl', num: 1, name: 'сгибание ног сидя', sub: 'Seated Leg Curl', sets: '3×5-9', rest: 120, tech: TECH_SEATED_LEG_CURL, work: { hamstrings: 1 }, url: 'https://www.youtube.com/shorts/xdbEG3xGLI8?feature=share' },
-  { id: 'leg_extension', num: 2, name: 'разгибание ног', sub: 'Leg Extension', sets: '3+3×6-10', rest: 120, unilateral: true, work: { quads: 1 }, url: 'https://youtube.com/shorts/P7tyoHwFRR4?is=w8Hu9xkMlNYdCXkF' },
+  { id: 'seated_leg_curl', num: 1, name: 'сгибание ног сидя', sub: 'Seated Leg Curl', sets: '3×5-9', rest: 120, restInfo: RI_ISO, tech: TECH_SEATED_LEG_CURL, work: { hamstrings: 1 }, url: 'https://www.youtube.com/shorts/xdbEG3xGLI8?feature=share' },
+  // С 11.12.2026: отдых 1.5 мин после пары (было 2)
+  { id: 'leg_extension', num: 2, name: 'разгибание ног', sub: 'Leg Extension', sets: '3+3×6-10', rest: 90, restSwitch: 0, restInfo: RI_LEG_EXT, unilateral: true, work: { quads: 1 }, url: 'https://youtube.com/shorts/P7tyoHwFRR4?is=w8Hu9xkMlNYdCXkF' },
   // С 03.11.2026: ягодичный мост — после разгибания ног, перед аддуктором
-  { id: 'hip_thrust', num: 3, name: 'ягодичный мост в тренажёре', sub: 'Hip Thrust', sets: '3×5-9', rest: 120, hint: 'Выдох на подъёме, без задержки дыхания', work: { glutes: 1 }, url: '' },
-  { id: 'hip_adduction', num: 4, name: 'аддуктор (сведение ног)', sub: 'Hip Adduction', sets: '2×6-10', rest: 120, work: { adductors: 1 }, url: '' },
+  { id: 'hip_thrust', num: 3, name: 'ягодичный мост в тренажёре', sub: 'Hip Thrust', sets: '3×5-9', rest: 120, restInfo: RI_ISO, hint: 'Выдох на подъёме, без задержки дыхания', work: { glutes: 1 }, url: '' },
+  // С 11.12.2026: махи и в Legs — отдельная карточка со своими рекордами (с махами дня A не смешиваются)
+  { id: 'cable_lateral_raise_legs', num: 4, name: 'махи в стороны на блоке одной рукой · legs', sub: 'Single-Arm Cable Lateral Raise', sets: '2+2×6-10', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'Тот же вес, что в дне A (сейчас 8.05 кг). Отдельная карточка со своими рекордами — с махами дня A цифры не смешивать.', work: { mid_delts: 1 }, url: '' },
+  { id: 'hip_adduction', num: 5, name: 'аддуктор (сведение ног)', sub: 'Hip Adduction', sets: '2×6-10', rest: 120, restInfo: RI_ISO, work: { adductors: 1 }, url: '' },
   // Вернулось из архива 07.10.2026 (тот же id): прежний рекорд перенесён в history
   // этой же записи как «архив» (migrateProneCurlV61), текущий рекорд начинается с нуля.
-  { id: 'prone_leg_curl', num: 5, name: 'сгибание ног лёжа', sub: 'Prone Leg Curl', sets: '3×5-9', rest: 120, work: { hamstrings: 1 }, url: 'https://youtube.com/shorts/FMCq0hT3KRU?si=cbbo1yN9xsXNqdqe' },
-  { id: 'calf_raise', num: 6, name: 'подъёмы на икры', sub: 'Calf Raise', sets: '3+3×6-10', rest: 60, unilateral: true, hint: 'паузы 2 сек внизу, 1 сек вверху', work: { calves: 1 }, url: 'https://www.youtube.com/shorts/4rfJPBk2yuM?feature=share' },
-  { id: 'hip_abduction', num: 7, name: 'абдуктор (разведение ног)', sub: 'Hip Abduction', sets: '2×6-10', rest: 120, work: { glute_med: 1 }, url: '' },
+  { id: 'prone_leg_curl', num: 6, name: 'сгибание ног лёжа', sub: 'Prone Leg Curl', sets: '3×5-9', rest: 120, restInfo: RI_ISO, work: { hamstrings: 1 }, url: 'https://youtube.com/shorts/FMCq0hT3KRU?si=cbbo1yN9xsXNqdqe' },
+  { id: 'calf_raise', num: 7, name: 'подъёмы на икры', sub: 'Calf Raise', sets: '3+3×6-10', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'паузы 2 сек внизу, 1 сек вверху', work: { calves: 1 }, url: 'https://www.youtube.com/shorts/4rfJPBk2yuM?feature=share' },
+  { id: 'hip_abduction', num: 8, name: 'абдуктор (разведение ног)', sub: 'Hip Abduction', sets: '2×6-10', rest: 120, restInfo: RI_ISO, work: { glute_med: 1 }, url: '' },
   // Разгибание ног в конце (финиш) — отдельная карточка: свои рекорды и «с прошлого раза», с leg_extension не смешиваются
-  { id: 'leg_extension_finisher', num: 8, name: 'разгибание ног · финиш', sub: 'Leg Extension · finisher', sets: '3+3×6-10', rest: 60, unilateral: true, hint: 'На одну ногу (потолок стека на двух). Отдельная карточка со своими рекордами — с первым разгибанием цифры не смешивать.', work: { quads: 1 }, url: 'https://youtube.com/shorts/P7tyoHwFRR4?is=w8Hu9xkMlNYdCXkF' },
+  { id: 'leg_extension_finisher', num: 9, name: 'разгибание ног · финиш', sub: 'Leg Extension · finisher', sets: '3+3×6-10', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'На одну ногу (потолок стека на двух). Отдельная карточка со своими рекордами — с первым разгибанием цифры не смешивать.', work: { quads: 1 }, url: 'https://youtube.com/shorts/P7tyoHwFRR4?is=w8Hu9xkMlNYdCXkF' },
   // Скручивания в Legs (без кофеина) — отдельная карточка со своей историей; в Pull — decline_crunch
-  { id: 'decline_crunch_legs', num: 9, name: 'скручивания на наклонной скамье с весом · legs', sub: 'Decline Weighted Crunch', sets: '3×6-12', rest: 60, tech: TECH_DECLINE_CRUNCH, work: { abs: 1 }, url: '' }
+  { id: 'decline_crunch_legs', num: 10, name: 'скручивания на наклонной скамье с весом · legs', sub: 'Decline Weighted Crunch', sets: '3×6-12', rest: 60, restInfo: RI_ABS, tech: TECH_DECLINE_CRUNCH, work: { abs: 1 }, url: '' }
 ];
+// Порядок дней до 11.12.2026 — для «другого порядка» в старых днях (пометки в истории не меняются)
+const V86_FROM = '2026-12-11';
+const ORDER_BEFORE_V86 = {
+  A: ['incline_chest_press', 'shoulder_press', 'pec_fly', 'delts_machine', 'triceps_pushdown', 'cable_lateral_raise',
+      'overhead_cable_extension', 'calf_raise_push', 'neck_flexion', 'neck_extension'],
+  B: ['lat_pulldown', 'low_row', 'reverse_pec_deck', 'incline_db_curl', 'decline_crunch', 'preacher_curl', 'wrist_curl',
+      'reverse_cable_curl', 'shrugs', 'neck_lateral_flexion'],
+  C: ['seated_leg_curl', 'leg_extension', 'hip_thrust', 'hip_adduction', 'prone_leg_curl', 'calf_raise', 'hip_abduction',
+      'leg_extension_finisher', 'decline_crunch_legs']
+};
+// Порядок программы дня, по которому сравнивается тренировка этой даты
+function programOrderFor(day, date) {
+  if (date && date < V86_FROM && ORDER_BEFORE_V86[day]) return ORDER_BEFORE_V86[day];
+  return getProgram(day).map(e => e.id);
+}
 
 // ----- Дни программы v8.2 (с 30.11.2026) -----
 // caffeine — план по умолчанию: A и B с кофеином, C без. Отметку на сегодня
@@ -2443,19 +2504,19 @@ function getProgram(day) {
 
 // ----- Объём в неделю: строки таблицы -----
 // Числа считаются из программы (поле work у упражнений: 1 — основная мышца,
-// 0.5 — помогает), «было» — объём программы v8 (до 24.11.2026) для сравнения.
+// 0.5 — помогает), «было» — объём программы до v8.6 (до 11.12.2026) для сравнения.
 const MUSCLE_ROWS = [
-  { label: 'Грудь · передние дельты · трицепс', muscles: ['chest', 'front_delts', 'triceps'], was: '12 · 9 · 18' },
-  { label: 'Средние дельты', muscles: ['mid_delts'], was: '15' },
-  { label: 'Спина · задние дельты', muscles: ['back', 'rear_delts'], was: '12 · 12' },
-  { label: 'Бицепс · предплечья', muscles: ['biceps', 'forearms'], was: '21 · 12' },
-  { label: 'Трапеции', muscles: ['traps'], was: '4' },
-  { label: 'Шея: сгибатели · разгибатели · в стороны (на сторону)', muscles: ['neck_flex', 'neck_ext', 'neck_lat'], was: '0 · 0 · 0' },
+  { label: 'Грудь · передние дельты · трицепс', muscles: ['chest', 'front_delts', 'triceps'], was: '12 · 9 · 16' },
+  { label: 'Средние дельты', muscles: ['mid_delts'], was: '13' },
+  { label: 'Спина · задние дельты', muscles: ['back', 'rear_delts'], was: '12 · 10' },
+  { label: 'Бицепс · предплечья', muscles: ['biceps', 'forearms'], was: '17 · 10' },
+  { label: 'Трапеции', muscles: ['traps'], was: '6' },
+  { label: 'Шея: сгибатели · разгибатели · в стороны (на сторону)', muscles: ['neck_flex', 'neck_ext', 'neck_lat'], was: '6 · 6 · 6' },
   { label: 'Пресс', muscles: ['abs'], was: '12' },
-  { label: 'Квадрицепс · бицепс бедра', muscles: ['quads', 'hamstrings'], was: '6 · 12' },
-  { label: 'Ягодичные', muscles: ['glutes'], was: '9' },
+  { label: 'Квадрицепс · бицепс бедра', muscles: ['quads', 'hamstrings'], was: '12 · 12' },
+  { label: 'Ягодичные', muscles: ['glutes'], was: '6' },
   { label: 'Икры', muscles: ['calves'], was: '12' },
-  { label: 'Приводящие · средняя ягодичная', muscles: ['adductors', 'glute_med'], was: '6 · 6' }
+  { label: 'Приводящие · средняя ягодичная', muscles: ['adductors', 'glute_med'], was: '4 · 4' }
 ];
 
 // ----- Архив -----
@@ -2473,7 +2534,9 @@ const ARCHIVE = [
   { id: 'chest_press', name: 'жим от груди', sub: 'Chest Press', sets: '3×6-10', url: 'https://youtube.com/shorts/EC1Yf3M0im8?is=bdAV9DSniv4fxSXm' },
   // 25.11.2026: тяга двумя руками → снова одной рукой (low_row вернулась в B)
   { id: 'seated_cable_row', name: 'горизонтальная тяга двумя руками', sub: 'Seated Cable Row', sets: '3×5-9', url: '' },
-  { id: 'leg_press', name: 'жим ногами', sub: 'Leg Press', sets: '3×8-12', hint: 'полная амплитуда ≠ до упора: стоп там, где таз начинает подворачиваться', url: 'https://youtube.com/shorts/NuCWXAZLLgw?is=3P9hO9n36mhOT1Wr' }
+  { id: 'leg_press', name: 'жим ногами', sub: 'Leg Press', sets: '3×8-12', hint: 'полная амплитуда ≠ до упора: стоп там, где таз начинает подворачиваться', url: 'https://youtube.com/shorts/NuCWXAZLLgw?is=3P9hO9n36mhOT1Wr' },
+  // 11.12.2026: обратный пек-дек → одной рукой (reverse_pec_deck_single в B); история, рекорды и заметки — здесь
+  { id: 'reverse_pec_deck', name: 'обратный пек дек', sub: 'Reverse Pec Deck', sets: '2×6-10', hint: 'Стек кончается — после покупки пина вешать блины', url: 'https://www.youtube.com/shorts/5JYeo9hgIC8?feature=share' }
 ];
 
 const DAYS_RU =['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
@@ -3071,8 +3134,9 @@ function bindWarmInput(card, inp) {
 // Округление вниз — до ближайшего веса, который уже был в истории этого упражнения; такого нет — до шага 2.5 кг,
 // у гантелей — до чётного (шаг 2 кг).
 const WARM_PCT = 0.75, WARM_REPS = 5;
-const WARM_EXPERIMENT = ['reverse_pec_deck', 'low_row', 'preacher_curl'];
-const EXP_LEGEND = '- Эксперимент с разминкой (~75% × 5) с 08.12.2026: обратный пек-дек, тяга одной рукой, Скотт — сравнить, реже ли пометка «1-й подход, похоже, не до отказа».';
+// с 11.12.2026 обратный пек-дек в эксперименте — одной рукой (новая карточка)
+const WARM_EXPERIMENT = ['reverse_pec_deck_single', 'low_row', 'preacher_curl'];
+const EXP_LEGEND = '- Эксперимент с разминкой (~75% × 5) с 08.12.2026: обратный пек-дек (с 11.12.2026 — одной рукой, новая точка отсчёта), тяга одной рукой, Скотт — сравнить, реже ли пометка «1-й подход, похоже, не до отказа».';
 function isDumbbellEx(ex) { return !!ex && /гантел|\bDB\b/i.test(ex.name + ' ' + (ex.sub || '')); }
 // Рабочий вес: 1-й подход в карточке; поле пустое — 1-й подход прошлой тренировки
 function warmBase(card) {
@@ -3207,6 +3271,7 @@ function warmText(id, date) {
 // ----- «1-й подход, похоже, не до отказа» -----
 // Следующий рабочий подход того же дня на весе не меньше, чем в 1-м, дал не меньше повторов.
 // У 3+3 — отдельно по левой и правой стороне. Только текст: на рекорды и силу не влияет.
+const NOTFAIL_STRICT = ['calf_raise_push', 'calf_raise'];
 function notFailText(id, date) {
   const sets = getEntrySets(id, date), s0 = sets[0];
   if (!s0) return '';
@@ -3214,6 +3279,8 @@ function notFailText(id, date) {
   if (w0 === null) return '';
   const uni = isUnilateralId(id) || 'rl' in s0 || 'rr' in s0;
   const sides = uni ? [['rl', 'левая'], ['rr', 'правая']] : [['r', '']];
+  // икры (v8.6, 11.12.2026): одинаковые повторы во всех подходах — норма; пометка только при +1 полном повторе и больше
+  const calves = NOTFAIL_STRICT.indexOf(id) >= 0;
   const hits = [];
   sides.forEach(sd => {
     const r0 = numOrNull(s0[sd[0]]);
@@ -3222,7 +3289,7 @@ function notFailText(id, date) {
       const s = sets[k];
       if (!s) continue;
       const w = numOrNull(s.w), r = numOrNull(s[sd[0]]);
-      if (w !== null && r !== null && w >= w0 && r >= r0) { hits.push((k + 1) + '-й подход ≥ 1-го' + (sd[1] ? ', ' + sd[1] : '')); break; }
+      if (w !== null && r !== null && w >= w0 && (calves ? r >= r0 + 1 : r >= r0)) { hits.push((k + 1) + '-й подход ' + (calves ? '>' : '≥') + ' 1-го' + (sd[1] ? ', ' + sd[1] : '')); break; }
     }
   });
   return hits.length ? '1-й подход, похоже, не до отказа (' + hits.join('; ') + ')' : '';
@@ -3910,7 +3977,7 @@ function buildExCard(ex) {
       <div class="ex-meta">
         ${isNow && !hasDataToday(ex.id) ? '<div class="now-label">Дальше</div>' : ''}
         <div class="ex-title">${escHtml(titleTxt)}</div>
-        <div class="ex-sub">${ex.sub} · ${ex.sets}${isLeg ? ' · начинай с левой' : ''}${ex.rest ? `<span class="ex-rest"><i class="ti ti-clock"></i>${formatRest(ex.rest)}</span>` : ''}</div>
+        <div class="ex-sub">${ex.sub} · ${ex.sets}${isLeg ? ' · начинай с левой' : ''}${ex.rest ? `<span class="ex-rest"><i class="ti ti-clock"></i>${restLabel(ex)}${ex.restInfo ? '<button type="button" class="rest-info" aria-label="почему такой отдых"><i class="ti ti-info-circle"></i></button>' : ''}</span>` : ''}</div>
         ${setupLineHtml(ex.id)}
       </div>
       ${setsAreaHTML}
@@ -4081,7 +4148,73 @@ function bindCardHandlers(card) {
   // Настройка тренажёра и разминка (с 07.12.2026)
   bindSetupLine(card);
   bindWarmups(card);
+  // ⓘ у времени отдыха (v8.6, с 11.12.2026)
+  const ri = card.querySelector('.rest-info');
+  if (ri) ri.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const ex = findExById(id);
+    if (ex && ex.restInfo) toggleRestInfo(ri, ex.restInfo);
+  });
 }
+
+// ----- Отдых: подпись и панель «ⓘ» (v8.6, с 11.12.2026) -----
+// У 3+3 / 2+2: «лев → прав сразу · отдых 1 мин»; у остальных — просто время отдыха
+function restLabel(ex) {
+  const nb = (s) => s.replace(/ /g, ' '); // «отдых 1 мин», «до 30 сек» не разрываются переносом
+  if (ex.unilateral && ex.restSwitch !== undefined) {
+    const sw = ex.restSwitch ? 'лев → ' + nb('до ' + ex.restSwitch + ' сек') + ' → прав' : 'лев → прав сразу';
+    return sw + ' · ' + nb('отдых ' + formatRest(ex.rest));
+  }
+  return nb(formatRest(ex.rest));
+}
+let restPopFor = null;
+function closeRestInfo() {
+  const pop = document.getElementById('restPop');
+  restPopFor = null;
+  if (!pop || !pop.classList.contains('show')) return;
+  pop.classList.remove('show');
+  setTimeout(() => { if (!pop.classList.contains('show')) pop.hidden = true; }, 260);
+}
+function toggleRestInfo(btn, text) {
+  if (restPopFor === btn) { closeRestInfo(); return; }
+  closeNumpad();
+  let pop = document.getElementById('restPop');
+  if (!pop) {
+    pop = document.createElement('div');
+    pop.id = 'restPop';
+    pop.className = 'rest-pop';
+    pop.setAttribute('role', 'dialog');
+    pop.hidden = true;
+    document.body.appendChild(pop);
+    pop.addEventListener('click', (e) => e.stopPropagation());
+  }
+  pop.innerHTML = '<div class="rp-k"><i class="ti ti-clock"></i>отдых</div><div class="rp-t"></div>';
+  pop.querySelector('.rp-t').textContent = text;
+  pop.classList.remove('show');
+  pop.hidden = false;
+  // под значком, в пределах экрана; не помещается снизу — над ним
+  const r = btn.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+  const w = Math.min(320, vw - 24);
+  pop.style.width = w + 'px';
+  const left = Math.max(12, Math.min(vw - w - 12, r.left + r.width / 2 - w / 2));
+  pop.style.left = left + 'px';
+  const h = pop.offsetHeight;
+  const below = r.bottom + 8 + h < vh - 80;
+  pop.style.top = (below ? r.bottom + 8 : Math.max(12, r.top - 8 - h)) + 'px';
+  pop.style.transformOrigin = (r.left + r.width / 2 - left) + 'px ' + (below ? '0' : '100%');
+  void pop.offsetWidth;
+  pop.classList.add('show');
+  restPopFor = btn;
+}
+// закрыть тапом вне панели, прокруткой или сменой вкладки
+document.addEventListener('click', (e) => {
+  if (!restPopFor) return;
+  const pop = document.getElementById('restPop');
+  if (pop && pop.contains(e.target)) return;
+  if (e.target.closest && e.target.closest('.rest-info')) return;
+  closeRestInfo();
+}, true);
+window.addEventListener('scroll', () => { if (restPopFor) closeRestInfo(); }, { passive: true });
 
 // ----- Ввод подходов 1/2/3 -----
 function bindSetsGrid(card) {
@@ -4860,6 +4993,11 @@ const SETUP_LEGEND = '- Настройка — положение сиденья
 const SIDE_LEGEND = '- Начал с правой — в 3+3 первой работала правая сторона.';
 const WARM_LEGEND = '- Разминка — не рабочий подход, в рекорды и объём не идёт.';
 const NOTFAIL_LEGEND = '- 1-й подход, похоже, не до отказа — следующий подход на том же или большем весе дал столько же или больше повторов.';
+const NOTFAIL_CALVES_LEGEND = '- На икрах пометка ставится, только если следующий подход дал на 1+ повтор больше: в икрах много медленных волокон, они быстро восстанавливаются, поэтому одинаковые повторы во всех подходах — норма, а не недоработка.';
+const NEGATIVE_LEGEND = '- Негатив: 25–29.11.2026 ~0.5 сек; с 30.11.2026 под контролем без отскока (~0.5–1 сек) — силу этих периодов сравнивать осторожно.';
+// Отдых между сторонами у 3+3 / 2+2: «лев → прав сразу» / «лев → до 30 сек → прав»
+function restSwitchShort(ex) { return ex.restSwitch ? 'лев → до ' + ex.restSwitch + ' сек → прав' : 'лев → прав сразу'; }
+function restSwitchLong(ex) { return ex.restSwitch ? 'левая → до ' + ex.restSwitch + ' сек → правая' : 'левая → сразу правая'; }
 function entryText(sets, uni) {
   return sets.map(st => exportSetFull(st, uni || !!(st && ('rl' in st || 'rr' in st)))).filter(Boolean).join(' · ') || '—';
 }
@@ -4879,7 +5017,9 @@ function exportExercise(ex) {
   const out = [];
   // если в названии уже есть скобки — английское название через тире, без двойных скобок
   out.push(ex.num + '. ' + capFirst(ex.name) + (/\)\s*$/.test(ex.name) ? ' — ' + ex.sub : ' (' + ex.sub + ')'));
-  out.push(I + 'Схема: ' + ex.sets + (uni ? ' — по ' + count + ' подхода на каждую сторону' : '') + ', отдых ' + formatRest(ex.rest));
+  // у 3+3 / 2+2 — как идут стороны и отдых после пары (v8.6, 11.12.2026)
+  out.push(I + 'Схема: ' + ex.sets + (uni ? ' — по ' + count + ' подхода на каждую сторону' : '') +
+    (uni && ex.restSwitch !== undefined ? ', ' + restSwitchLong(ex) + ', отдых ' + formatRest(ex.rest) + ' после пары' : ', отдых ' + formatRest(ex.rest)));
   if (ex.hint) out.push(I + (/^важно/i.test(ex.hint) ? ex.hint : 'Важно: ' + ex.hint));
   if (getSetup(ex.id)) out.push(I + 'Настройка: ' + getSetup(ex.id));
   if (WARM_EXPERIMENT.indexOf(ex.id) >= 0) out.push(I + 'Эксперимент: разминка ~75% × 5 перед рабочими подходами (с 08.12.2026).');
@@ -4941,7 +5081,7 @@ function buildProgramExport() {
     '- «Рекорд» — лучший первый подход за всё время, с датой. Считается сам: вес × (1 + повторы/30); для 3+3 — по слабой стороне.',
     '- «Последний раз» — все подходы последней тренировки этого упражнения.',
     RIR_LEGEND,
-    '- 3+3 — упражнение на одну сторону: 3 подхода левой + 3 правой, повторы «лев / прав». В объёме это 3 подхода на мышцу.',
+    '- 3+3 — упражнение на одну сторону: 3 подхода левой + 3 правой, повторы «лев / прав». В объёме это 3 подхода на мышцу. 2+2 — так же, 2 подхода на сторону.',
     '- Одно упражнение в разных днях (икры, скручивания) — отдельные карточки со своими рекордами: с кофеином и без цифры не смешиваются.',
     '- Кофеин — отметка на сегодня; если не отмечал, стоит план: A и B с кофеином, C без.',
     '- «Архив …» — прошлые записи этого же упражнения (v5 до 03.10.2026, тяга двумя руками, сгибание лёжа до 07.10.2026, рекорды до 21.10.2026 с частичными повторами); показаны, только если отличаются от текущих.',
@@ -4953,8 +5093,9 @@ function buildProgramExport() {
     SIDE_LEGEND,
     WARM_LEGEND,
     NOTFAIL_LEGEND,
+    NOTFAIL_CALVES_LEGEND,
     EXP_LEGEND,
-    '- Негатив: 25–29.11.2026 ~0.5 сек, с 30.11.2026 ~1 сек без отскока — силу этих периодов сравнивать осторожно.',
+    NEGATIVE_LEGEND,
     '- Считаю только чистые повторы с полной амплитудой.',
     '- Просадки, изменения и детали — в заметках.'
   ];
@@ -4968,10 +5109,10 @@ function buildProgramExport() {
       getProgram(d).map(exportExercise).join('\n\n');
   }).join('\n\n');
   const vol = '## Объём в неделю (подходов на мышцу)\n' +
-    'Основное упражнение = 1 подход, помогающее = ½; 3+3 = 3. Каждый день по расписанию стоит в неделе дважды.\n\n' +
+    'Основное упражнение = 1 подход, помогающее = ½; 3+3 = 3, 2+2 = 2. Каждый день по расписанию стоит в неделе дважды.\n\n' +
     volumeRows().map(r => '- ' + r.label + ': ' + r.nums + ' (' + r.dayText +
       (r.rest ? ', отдых ' + r.rest : '') + (r.was ? '; было: ' + r.was : '') + ')').join('\n');
-  return "LEV'SHUB — программа v8.2 (с 30.11.2026): A · PUSH, B · PULL, C · LEGS\nВыгрузка: " + date +
+  return "LEV'SHUB — программа v8.6 (с 11.12.2026): A · PUSH, B · PULL, C · LEGS\nВыгрузка: " + date +
     '\nРасписание: ' + sched + '\n\n' + legend.join('\n') + '\n\n' + body + '\n\n' + vol + '\n\n' + buildMeasureSection(false) + '\n';
 }
 
@@ -5358,8 +5499,8 @@ function journalHeader(title) {
     'Как читать:\n- Подходы по порядку: вес × повторы; 3+3 — повторы «лев / прав».\n' + RIR_LEGEND + '\n' +
     '- RIR и отказ в 3+3 — отдельно для каждой стороны.\n' +
     ORDER_LEGEND + '\n' + (hasSubArchive() ? SUB_ARCH_LEGEND + '\n' : '') +
-    SETUP_LEGEND + '\n' + SIDE_LEGEND + '\n' + WARM_LEGEND + '\n' + NOTFAIL_LEGEND + '\n' + EXP_LEGEND + '\n' +
-    '- Негатив: 25–29.11.2026 ~0.5 сек, с 30.11.2026 ~1 сек без отскока — силу этих периодов сравнивать осторожно.\n' +
+    SETUP_LEGEND + '\n' + SIDE_LEGEND + '\n' + WARM_LEGEND + '\n' + NOTFAIL_LEGEND + '\n' + NOTFAIL_CALVES_LEGEND + '\n' + EXP_LEGEND + '\n' +
+    NEGATIVE_LEGEND + '\n' +
     '- Считаю только чистые повторы с полной амплитудой.\n\n';
 }
 // Перенесённые 03.11.2026 цифры, для которых дата тренировки неизвестна
@@ -5703,6 +5844,7 @@ const MAIN_MUSCLE = {
   incline_chest_press: 'chest', shoulder_press: 'front_delts', pec_fly: 'chest', delts_machine: 'mid_delts',
   triceps_pushdown: 'triceps', cable_lateral_raise: 'mid_delts', overhead_cable_extension: 'triceps',
   calf_raise_push: 'calves', neck_flexion: 'neck', neck_extension: 'neck', neck_lateral_flexion: 'neck',
+  reverse_pec_deck_single: 'rear_delts', cable_lateral_raise_legs: 'mid_delts', // v8.6 (11.12.2026), помощников нет
   lat_pulldown: 'back', low_row: 'back', reverse_pec_deck: 'rear_delts', incline_db_curl: 'biceps',
   decline_crunch: 'abs', preacher_curl: 'biceps', wrist_curl: 'forearms', reverse_cable_curl: 'forearms', shrugs: 'traps',
   seated_leg_curl: 'hamstrings', leg_extension: 'quads', hip_thrust: 'glutes', hip_adduction: 'adductors',
@@ -5830,7 +5972,8 @@ function orderInfo(date) {
   const key = JSON.stringify(o) + '|' + (isT ? todayProgram().map(e => isDoneToday(e) ? 1 : 0).join('') : '');
   if (orderInfoCache[date] && orderInfoCache[date].key === key) return orderInfoCache[date].v;
   const prog = getProgram(o.day) || [];
-  const progIds = prog.map(e => e.id);
+  // порядок программы на ту дату: дни до 11.12.2026 — по прежнему порядку (старые пометки не меняются)
+  const progIds = programOrderFor(o.day, date);
   const seq = [];
   o.ev.forEach(ev => { if (progIds.indexOf(ev[0]) >= 0 && seq.indexOf(ev[0]) < 0) seq.push(ev[0]); });
   // сравниваем с программой только среди сделанных: пропуск упражнения сам по себе порядок не меняет
@@ -6405,6 +6548,23 @@ function backupV86() {
     localStorage.setItem('levshub_mig_v86', todayISO());
   } catch (e) {
     console.error('[levshub] резервная копия v8.6 не записана', e);
+  }
+}
+// ----- v8.6 программа (11.12.2026): махи раньше, махи · legs, пек-дек одной рукой, отдых с ⓘ — копия данных -----
+// Ключ levshub_backup_v86 уже занят копией от 08.12.2026, поэтому эта — под следующим номером.
+// Данные не меняются: обратный пек-дек ушёл в архив под тем же id — его записи, рекорды и заметки на месте.
+const V87_BACKUP_KEY = 'levshub_backup_v87';
+function backupV87() {
+  if (LS.getRaw('levshub_mig_v87')) return;
+  try {
+    if (localStorage.getItem(V87_BACKUP_KEY) === null) {
+      const json = JSON.stringify({ created: new Date().toISOString(), app: "lev'shub", keys: collectAllData(false) });
+      localStorage.setItem(V87_BACKUP_KEY, json);
+      if (localStorage.getItem(V87_BACKUP_KEY) !== json) return;
+    }
+    localStorage.setItem('levshub_mig_v87', todayISO());
+  } catch (e) {
+    console.error('[levshub] резервная копия v8.7 не записана', e);
   }
 }
 
@@ -8027,7 +8187,7 @@ function initCloud() {
 // данные придут из облака уже в новом виде. Ставим отметки, чтобы переносы не наплодили пустых записей.
 const FRESH_DEVICE = ['levshub_workout', 'levshub_workout_A', 'levshub_workout_B', LOG_KEY].every(k => localStorage.getItem(k) === null);
 if (FRESH_DEVICE) {
-  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86'].forEach(k => {
+  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86', 'levshub_mig_v87'].forEach(k => {
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, todayISO()); } catch (e) {}
   });
 } else {
@@ -8047,6 +8207,7 @@ if (FRESH_DEVICE) {
   backupV84(); // v8.4: копия данных перед шеей 3 подхода, наклонами в стороны и порядком в выгрузке
   backupV85(); // v8.5: копия данных перед настройкой тренажёра, «начал с», разминкой и «не до отказа»
   backupV86(); // v8.6: копия данных перед подсказкой веса разминки
+  backupV87(); // программа v8.6 (11.12): копия данных перед новым порядком A, махами · legs, пек-деком одной рукой
 }
 runSplash();
 const initialPreset = loadTimerPreset();
