@@ -51,6 +51,7 @@
     --glow-a: 0.20;           /* сила свечения: на светлом фоне мягче */
     --serif: 'Cormorant Garamond', Georgia, serif;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --ease: cubic-bezier(.22,.8,.24,1); /* плавное замедление в конце — графики, столбики (v8.8) */
   }
   /* Тёмная тема — включается сама вместе с тёмной темой телефона */
   @media (prefers-color-scheme: dark) {
@@ -664,15 +665,129 @@
   /* у упражнения ещё нет ссылки на видео */
   .yt-btn.no-url { color: var(--muted); opacity: 0.55; }
   /* объём в неделю */
-  .vol-card { margin-top: 10px; }
-  .vol-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  .vol-table th { text-align: left; font-weight: 400; font-size: 10px; color: var(--muted); letter-spacing: 0.5px; padding: 0 0 6px; }
-  .vol-table th.r { text-align: right; }
-  .vol-table td { padding: 8px 0; border-top: 1px solid var(--border); vertical-align: top; }
-  .vol-table td.m { color: var(--cream); padding-right: 8px; line-height: 1.4; }
-  .vol-table td.n { text-align: right; color: var(--cream); font-weight: 500; white-space: nowrap; }
-  .vol-day { font-size: 10px; color: var(--muted); letter-spacing: 0.3px; margin-top: 2px; }
-  .vol-foot { font-size: 10px; color: var(--muted); margin-top: 8px; line-height: 1.5; letter-spacing: 0.2px; }
+
+  /* ============ Дашборд «аналитика» на главной (v8.8, с 12.12.2026) ============ */
+  .dash-card { margin-top: 10px; padding: 16px 14px 14px; }
+  .dash-card > .label { margin-left: 2px; }
+  .dash-tabs { margin: 0 0 14px; }
+  .dash-tabs .toggle-seg { padding: 8px 6px; font-size: 12.5px; }
+  .dash-pane.swap { animation: dashIn 380ms var(--ease) both; }
+  @keyframes dashIn { from { opacity: 0; transform: translateY(6px); } }
+  .dash-pick {
+    display: flex; align-items: center; gap: 6px; max-width: 100%;
+    font-family: var(--serif); font-style: italic; font-size: 22px; line-height: 1.2;
+    color: var(--cream); text-align: left; padding: 2px 0;
+    transition: opacity 120ms ease;
+  }
+  .dash-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dash-pick i { font-size: 15px; color: var(--muted); flex-shrink: 0; font-style: normal; }
+  .dash-pick:active { opacity: 0.6; }
+  .dash-chips {
+    display: flex; gap: 6px; margin: 12px -14px 0; padding: 0 14px 2px;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .dash-chips::-webkit-scrollbar { display: none; }
+  .dash-chips + .dash-chips { margin-top: 8px; }
+  .dash-chip {
+    flex-shrink: 0; padding: 7px 12px; border-radius: 999px;
+    font-size: 12px; color: var(--muted-2); white-space: nowrap;
+    background: rgba(var(--ink-rgb),0.04); border: 1px solid var(--border);
+    transition: background 220ms ease, color 220ms ease, border-color 220ms ease, transform 100ms ease;
+  }
+  .dash-chip.on { background: var(--red); color: var(--on-red); border-color: transparent; }
+  .dash-chip:active { transform: scale(0.95); }
+  .dash-chip small { font-size: 9.5px; opacity: 0.75; margin-left: 3px; }
+  .dash-chips.per .dash-chip { padding: 5px 10px; font-size: 11px; }
+  .dash-stat { margin: 14px 0 0; min-height: 52px; }
+  .dash-big { font-family: var(--serif); font-size: 38px; font-weight: 500; line-height: 1; color: var(--cream); letter-spacing: 0; transition: color 300ms ease; }
+  .dash-big.up { color: var(--green); }
+  .dash-big.down { color: var(--warn); }
+  .dash-big.flat { color: var(--muted); }
+  .dash-big.few { font-family: var(--sans); font-size: 15px; color: var(--muted); padding: 8px 0 4px; }
+  .dash-stat-sub { font-size: 11.5px; color: var(--muted-2); letter-spacing: 0.2px; margin-top: 6px; line-height: 1.4; }
+  .dash-chart { position: relative; margin-top: 10px; height: 180px; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .dash-chart svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+  .dash-chart svg.old { transition: opacity 220ms ease; pointer-events: none; }
+  .dash-grid line { stroke: var(--border-2); stroke-width: 1; shape-rendering: crispEdges; }
+  .dash-axis text { font-size: 9.5px; fill: var(--muted); font-family: var(--sans); letter-spacing: 0.2px; }
+  .dash-line { fill: none; stroke: var(--red); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+  .dash-area { opacity: 0; transition: opacity 700ms ease 250ms; }
+  .dash-area.in { opacity: 1; }
+  .dash-pt { opacity: 0; transition: opacity 380ms ease; }
+  .dash-pt.in { opacity: 1; }
+  .dash-pt circle { fill: var(--red); stroke: var(--surface); stroke-width: 1.5; }
+  .dash-pt.alt circle { fill: var(--surface); stroke: var(--red); stroke-width: 1.5; }
+  .dash-pt.rec circle { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; }
+  .dash-cursor { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0; transition: opacity 150ms ease; }
+  .dash-cursor.on { opacity: 0.85; }
+  .dash-ring { fill: none; stroke: var(--red); stroke-width: 1.5; opacity: 0; transition: opacity 150ms ease; }
+  .dash-ring.on { opacity: 0.5; }
+  .dash-tip {
+    position: absolute; top: 0; left: 0; z-index: 3; pointer-events: none;
+    padding: 7px 10px; border-radius: 10px; width: max-content; max-width: 230px;
+    background: rgba(var(--card-rgb),0.94);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-2); box-shadow: 0 8px 22px rgba(0,0,0,0.13);
+    font-size: 11.5px; line-height: 1.4; color: var(--cream);
+    opacity: 0; transform: translateY(4px);
+    transition: opacity 160ms ease, transform 220ms var(--ease);
+  }
+  .dash-tip.on { opacity: 1; transform: none; }
+  .dash-tip .d { color: var(--muted); font-size: 10.5px; }
+  .dash-tip b { font-weight: 600; }
+  .dash-tip .tg { display: inline-block; font-size: 9.5px; color: var(--muted); border: 1px solid var(--border-2); border-radius: 5px; padding: 0 4px; margin: 4px 4px 0 0; }
+  .dash-empty { position: absolute; inset: 6px 0 4px; display: flex; transition: opacity 220ms ease; align-items: center; justify-content: center; text-align: center; padding: 0 20px; font-size: 12px; color: var(--muted); border: 1px dashed var(--border-2); border-radius: 12px; }
+  .dash-foot { font-size: 10px; color: var(--muted); margin-top: 12px; line-height: 1.5; letter-spacing: 0.2px; }
+  /* выбор упражнения — нижняя панель */
+  .dash-list-g { font-size: 10.5px; letter-spacing: 1px; color: var(--muted); margin: 14px 0 4px; }
+  .dash-list-g:first-of-type { margin-top: 2px; }
+  .dash-list-i {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 11px 10px; margin: 0 -10px; border-radius: 10px; text-align: left;
+    font-size: 14px; color: var(--cream); transition: background 150ms ease;
+  }
+  .dash-list-i span { flex: 1; min-width: 0; }
+  .dash-list-i small { flex-shrink: 0; font-size: 11px; color: var(--muted); }
+  .dash-list-i.none { color: var(--muted); }
+  .dash-list-i.on { background: rgba(var(--red-rgb),0.08); }
+  .dash-list-i:active { background: rgba(var(--ink-rgb),0.06); }
+  /* объём */
+  .dv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); letter-spacing: 0.3px; }
+  .dv-head .rest-info { color: var(--muted); }
+  .dv-rows { --lw: 118px; position: relative; padding-top: 18px; margin-top: 4px; }
+  .dv-zone {
+    position: absolute; top: 16px; bottom: 0; pointer-events: none;
+    left: calc(var(--lw) + 8px + (100% - var(--lw) - 8px - 26px) * var(--z0));
+    width: calc((100% - var(--lw) - 8px - 26px) * (var(--z1) - var(--z0)));
+    background: rgba(var(--green-rgb),0.08);
+    border-left: 1px dashed rgba(var(--green-rgb),0.35); border-right: 1px dashed rgba(var(--green-rgb),0.35);
+  }
+  .dv-zone span { position: absolute; top: -15px; font-size: 9.5px; color: var(--muted); transform: translateX(-50%); }
+  .dv-zone span:first-child { left: 0; }
+  .dv-zone span:last-child { left: 100%; }
+  .dv-row { display: grid; grid-template-columns: var(--lw) 1fr; column-gap: 8px; align-items: center; min-height: 28px; position: relative; z-index: 1; cursor: pointer; border-radius: 8px; }
+  .dv-row:active .dv-name { opacity: 0.6; }
+  .dv-name { font-size: 11.5px; color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 120ms ease; }
+  .dv-name small { display: block; color: var(--muted); font-size: 9.5px; line-height: 1.2; }
+  .dv-track { position: relative; height: 14px; margin-right: 26px; }
+  .dv-bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; transform-origin: left center; transform: scaleX(0); transition: transform 650ms var(--ease); }
+  .dv-bar.in { transform: scaleX(1); }
+  .dv-bar.low { background: rgba(var(--sage-rgb),0.5); } /* приглушённый шалфей — в тёмной теме не сливается с зелёным */
+  .dv-bar.ok { background: var(--green); }
+  .dv-bar.high { background: var(--accent); }
+  .dv-num { position: absolute; top: 50%; transform: translate(6px, -50%); font-size: 11px; color: var(--cream); font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; transition: opacity 300ms ease; }
+  .dv-num.in { opacity: 1; }
+  .dv-more { grid-column: 1 / -1; display: none; padding: 4px 8px 6px 10px; border-left: 2px solid var(--border-2); margin: 4px 0 6px; background: rgba(var(--card-rgb),0.97); border-radius: 0 8px 8px 0; }
+  .dv-row.open .dv-more { display: block; animation: dashIn 260ms var(--ease) both; }
+  .dv-it { display: flex; gap: 8px; justify-content: space-between; font-size: 11px; color: var(--muted-2); padding: 2px 0; }
+  .dv-it span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dv-it span:last-child { flex-shrink: 0; color: var(--cream); font-variant-numeric: tabular-nums; }
+  .dv-it.sum { border-top: 1px solid var(--border); margin-top: 3px; padding-top: 4px; color: var(--muted); }
+  @media (max-width: 380px) { .dv-rows { --lw: 104px; } .dash-big { font-size: 32px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .dash-pane.swap, .dv-row.open .dv-more { animation: none; }
+    .dash-area, .dash-pt, .dv-bar, .dv-num, .dash-tip { transition: none; }
+  }
 
   /* ============ Памятка ============ */
   .memo-open {
@@ -2029,10 +2144,14 @@
       </div>
     </div>
 
-    <div class="card vol-card" id="volumeCard">
-      <div class="label">объём в неделю · подходов на мышцу</div>
-      <div id="volumeTable"></div>
-      <div class="vol-foot">считается из программы и расписания: основное упражнение — 1 подход, помогающее — ½, 3+3 = 3 подхода на мышцу</div>
+    <div class="card dash-card" id="dashCard">
+      <div class="label">аналитика</div>
+      <div class="toggle-bar dash-tabs" id="dashTabs" role="tablist">
+        <button type="button" class="toggle-seg" data-tab="str" role="tab">сила</button>
+        <button type="button" class="toggle-seg" data-tab="body" role="tab">замеры</button>
+        <button type="button" class="toggle-seg" data-tab="vol" role="tab">объём</button>
+      </div>
+      <div class="dash-pane" id="dashPane"></div>
     </div>
 
     <div class="card" id="dataCard">
@@ -2726,7 +2845,7 @@ function renderHome() {
   document.getElementById('todayTitle').textContent = title;
   document.getElementById('todaySub').textContent = sub;
   document.getElementById('todayNext').innerHTML = nextTrainingHtml();
-  renderVolume();
+  renderDash();
   renderDataInfo();
   renderCloud();
 }
@@ -4269,7 +4388,8 @@ function closeRestInfo() {
   pop.classList.remove('show');
   setTimeout(() => { if (!pop.classList.contains('show')) pop.hidden = true; }, 260);
 }
-function toggleRestInfo(btn, text) {
+// kicker — подпись сверху панели (по умолчанию «отдых»; дашборд объёма — «объём», v8.8)
+function toggleRestInfo(btn, text, kicker) {
   if (restPopFor === btn) { closeRestInfo(); return; }
   closeNumpad();
   let pop = document.getElementById('restPop');
@@ -4282,7 +4402,7 @@ function toggleRestInfo(btn, text) {
     document.body.appendChild(pop);
     pop.addEventListener('click', (e) => e.stopPropagation());
   }
-  pop.innerHTML = '<div class="rp-k"><i class="ti ti-clock"></i>отдых</div><div class="rp-t"></div>';
+  pop.innerHTML = '<div class="rp-k">' + (kicker || '<i class="ti ti-clock"></i>отдых') + '</div><div class="rp-t"></div>';
   pop.querySelector('.rp-t').textContent = text;
   pop.classList.remove('show');
   pop.hidden = false;
@@ -5303,15 +5423,595 @@ function volumeRows() {
     };
   });
 }
-function renderVolume() {
-  const box = document.getElementById('volumeTable');
-  if (!box) return;
-  box.innerHTML = '<table class="vol-table"><thead><tr><th>мышца</th><th class="r">в неделю</th></tr></thead><tbody>' +
-    volumeRows().map(r =>
-      `<tr><td class="m">${escHtml(r.label)}<div class="vol-day">${escHtml(r.dayText)}${r.rest ? ' · отдых ' + escHtml(r.rest) : ''}</div></td>` +
-      `<td class="n">${escHtml(r.nums)}</td></tr>`
-    ).join('') + '</tbody></table>';
+// ================= ДАШБОРД «аналитика» на главной (v8.8, с 12.12.2026) =================
+// Заменил карточку «объём в неделю» (таблица). Раздел «Объём в неделю» в выгрузке — как был (volumeRows, MUSCLE_ROWS).
+// ШПАРГАЛКА — откуда что берётся. Дашборд ничего не хранит и ничего не пишет в данные, списки не перечисляются вручную:
+// · Сила: упражнения — getProgram('A'/'B'/'C') в порядке программы + ARCHIVE (группа «архив»).
+//   Точка — 1-й рабочий подход даты из журнала (getExLog(id)[дата].sets[0]; разминка — отдельно в wu и не считается).
+//   Сила = setScore(): вес × (1 + повторы/30), 3+3 — по слабой стороне (setReps) — та же формула, что у рекорда.
+//   Не точки: пустые подходы, архивные копии (arch), записи без даты (nodate).
+//   «Другой зал» (isAltGym) — пустой кружок, в процент за период не входит. Латунная точка — рекорд exRecord(id)
+//   (лучший 1-й подход за всё время, другой зал не в счёте). Метка «другой порядок» — orderFlag(id, дата).
+// · Замеры: getBody() (pts[k].avg) + BODY_HISTORY_CHART (старые замеры июль–ноябрь 2026, только для графика,
+//   в levshub_body не пишутся). Есть и там и там на одну дату — берётся из приложения. Точки — MS_POINTS
+//   (короткие подписи чипов и их порядок — DASH_MS_SHORT), цвет изменения — MS_POINTS.lower.
+//   Ошибки замера, которые не рисуем, — DASH_MS_SKIP (сами записи не трогаются).
+// · Объём: computeVolume() — программа × расписание: work (1 — основная мышца, 0.5 — помогает) × parseTotalSets(sets)
+//   (3+3 = 3) × сколько раз день стоит в SCHEDULE. Строки — по одной мышце, порядок MUSCLE_ROWS; мышца из work,
+//   которой там нет, — в конце. Русские названия — DASH_MUSCLE_RU.
+// ПРИ СЛЕДУЮЩИХ ИЗМЕНЕНИЯХ ПРОГРАММЫ ПРОВЕРИТЬ:
+//   1) новая мышца в work → название в DASH_MUSCLE_RU (без него видно ключ и console.warn) и строка в MUSCLE_ROWS (выгрузка);
+//   2) упражнение убрано из дня → запись в ARCHIVE (тот же id): тогда его линия со всей историей — в группе «архив»;
+//   3) новая точка замера в MS_POINTS → короткая подпись в DASH_MS_SHORT (без неё — полное название, в конце ряда).
+// Выбор (вкладка, упражнение, замер, периоды) — levshub_dash_view, только на этом телефоне (dash_ в KV_SKIP).
+const DASH_VIEW_KEY = 'levshub_dash_view';
+const DASH_MUSCLE_RU = {
+  chest: 'грудь', front_delts: 'передние дельты', triceps: 'трицепс', mid_delts: 'средние дельты',
+  back: 'спина', rear_delts: 'задние дельты', biceps: 'бицепс', forearms: 'предплечья', traps: 'трапеции',
+  neck_flex: 'шея: сгибатели', neck_ext: 'шея: разгибатели', neck_lat: 'шея: в стороны', abs: 'пресс',
+  quads: 'квадрицепс', hamstrings: 'бицепс бедра', glutes: 'ягодичные', calves: 'икры',
+  adductors: 'приводящие', glute_med: 'средняя ягодичная'
+};
+const DASH_MUSCLE_NOTE = { neck_lat: 'на сторону' };
+const DASH_VOL_INFO = '10–20 подходов в неделю — зона, где у большинства людей лучший рост. 10 и больше дают заметно больше роста, чем меньше 5 (Schoenfeld 2017). Дальше рост продолжается, но всё медленнее (Pelland 2024). Считается по программе, а не по факту.';
+// Короткие подписи чипов замеров; порядок ключей = порядок чипов
+const DASH_MS_SHORT = {
+  biceps: 'Бицепс', chest: 'Грудь', waist_narrow: 'Талия (узкая)', waist_navel: 'Талия (пупок)', thigh: 'Бедро',
+  calf: 'Икра', forearm: 'Предплечье', shoulders: 'Плечи', neck: 'Шея'
+};
+// Ошибки замера — в график не берутся (запись остаётся как есть)
+const DASH_MS_SKIP = [{ k: 'neck', d: '2026-11-29', v: 27 }];
+// Старые замеры Льва (см) до замеров в приложении — только для графика. Где был диапазон — середина.
+// До 05.11 талия мерилась одна — это «в самой узкой точке» (waist_narrow). Шеи в старых замерах нет.
+const BODY_HISTORY_CHART = {
+  '2026-07-10': { biceps: 34.05, chest: 92.5, waist_narrow: 73, thigh: 51.5, calf: 37, forearm: 28.5, shoulders: 111 },
+  '2026-07-30': { biceps: 34.5, chest: 94, waist_narrow: 72, thigh: 52.1, calf: 35, forearm: 27.4, shoulders: 117.5 },
+  '2026-08-17': { biceps: 36, chest: 96, waist_narrow: 72, thigh: 52.75, calf: 37, forearm: 29, shoulders: 111 },
+  '2026-09-03': { biceps: 36.5, chest: 96.1, waist_narrow: 73, thigh: 54.2, calf: 38, forearm: 30, shoulders: 114.1 },
+  '2026-09-17': { biceps: 37.1, chest: 96.5, waist_narrow: 74, thigh: 55.2, calf: 38.6, forearm: 30.3, shoulders: 124.6 },
+  '2026-10-01': { biceps: 36.9, chest: 97.7, waist_narrow: 73.45, thigh: 56, calf: 37.4, forearm: 30.3, shoulders: 120.1 },
+  '2026-10-18': { biceps: 37.25, chest: 96.15, waist_narrow: 73.95, thigh: 57.1, calf: 37.1, forearm: 30.5 },
+  '2026-11-02': { biceps: 37.5, waist_narrow: 73.5 },
+  '2026-11-05': { biceps: 37.5, chest: 98, waist_narrow: 73.5, waist_navel: 75, thigh: 57.5, calf: 37.9, forearm: 30.7, shoulders: 109.5 },
+  '2026-11-10': { biceps: 37.3, waist_narrow: 72.4, waist_navel: 74.65, thigh: 56, calf: 38.1, forearm: 29.9, shoulders: 115.5 },
+  '2026-11-15': { biceps: 37.5, chest: 98.05, waist_narrow: 72.5, waist_navel: 74.2, thigh: 55, calf: 38.7, forearm: 30.4, shoulders: 117.6 },
+  '2026-11-29': { biceps: 37.6, chest: 91.1, waist_narrow: 70.7, waist_navel: 71.25, thigh: 54.6, calf: 38.6, forearm: 31.3 }
+};
+const DASH_PERIODS = {
+  str: [['7d', '7 дней', 7], ['4w', '4 недели', 28], ['3m', '3 месяца', 91], ['all', 'всё', 0]],
+  body: [['1m', '1 месяц', 31], ['3m', '3 месяца', 91], ['all', 'всё', 0]]
+};
+const DASH_PER_DEFAULT = { str: '4w', body: 'all' };
+const DASH_H = 180; // высота графика, px
+
+function dashView() { const v = LS.get(DASH_VIEW_KEY, {}); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+// Выбор пишется напрямую (без синхронизации — ключ в KV_SKIP); не записалось — не страшно
+function setDashView(patch) {
+  const v = Object.assign(dashView(), patch);
+  try { localStorage.setItem(DASH_VIEW_KEY, JSON.stringify(v)); } catch (e) { /* память полна — выбор просто не запомнится */ }
 }
+function dashPer(v, tab) {
+  const p = (v.per || {})[tab];
+  return DASH_PERIODS[tab].some(x => x[0] === p) ? p : DASH_PER_DEFAULT[tab];
+}
+function dashFrom(tab, per) {
+  const x = DASH_PERIODS[tab].find(p => p[0] === per);
+  return x && x[2] ? isoAddDays(todayISO(), -(x[2] - 1)) : null;
+}
+function dashNum(x, dec) {
+  const m = Math.pow(10, dec === undefined ? 1 : dec);
+  return String(Math.round(x * m) / m).replace('.', ',');
+}
+function dashNumFix(x) { return (Math.round(x * 10) / 10).toFixed(1).replace('.', ','); }
+function dashPlural(n, one, few, many) {
+  const a = n % 10, b = n % 100;
+  return n + ' ' + (a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many);
+}
+function dashWhen(iso) { return iso.slice(0, 4) === todayISO().slice(0, 4) ? fmtDM(iso) : fmtDayFull(iso); }
+
+// ----- Сила -----
+function dashExGroups() {
+  const g = TRAINING_DAYS.map(d => ({ title: DAYS[d].short, list: getProgram(d).map(e => ({ id: e.id, name: e.name })) }));
+  const seen = new Set();
+  g.forEach(x => x.list.forEach(e => seen.add(e.id)));
+  g.push({ title: 'архив', list: ARCHIVE.filter(a => !seen.has(a.id)).map(a => ({ id: a.id, name: a.name })) });
+  return g;
+}
+function dashStrSeries(id) {
+  const l = getExLog(id), uni = isUnilateralId(id), out = [];
+  Object.keys(l).filter(d => ISO_RE.test(d)).sort().forEach(d => {
+    const e = l[d];
+    if (!e || e.arch || e.nodate || !Array.isArray(e.sets)) return;
+    const st = e.sets[0], sc = setScore(st, uni);
+    if (sc === null) return;
+    out.push({ d: d, v: sc, set: st, alt: isAltGym(d) });
+  });
+  return out;
+}
+function dashDefaultEx(groups) {
+  let mode = getTodayMode();
+  if (!DAYS[mode]) { // день отдыха — следующий день тренировки по расписанию
+    const now = new Date();
+    for (let k = 1; k <= 7 && !DAYS[mode]; k++) mode = SCHEDULE[new Date(now.getFullYear(), now.getMonth(), now.getDate() + k).getDay()];
+  }
+  const p = getProgram(DAYS[mode] ? mode : 'A');
+  return p.length ? p[0].id : (groups[0].list[0] || {}).id;
+}
+function dashSetText(st) {
+  const w = numOrNull(st && st.w);
+  const ws = w === null ? '—' : dashNum(w, 2) + ' кг';
+  if (st && ('rl' in st || 'rr' in st)) {
+    const a = numOrNull(st.rl), b = numOrNull(st.rr);
+    return ws + ' × ' + (a === null ? '–' : dashNum(a, 1)) + ' / ' + (b === null ? '–' : dashNum(b, 1)) + ' <span class="d">(лев / прав)</span>';
+  }
+  const r = numOrNull(st && st.r);
+  return ws + ' × ' + (r === null ? '–' : dashNum(r, 1));
+}
+function dashStrModel(v) {
+  const groups = dashExGroups();
+  const all = [].concat.apply([], groups.map(g => g.list));
+  const id = all.some(e => e.id === v.ex) ? v.ex : dashDefaultEx(groups);
+  const ex = all.find(e => e.id === id) || { id: id, name: exNameOf(id) };
+  const per = dashPer(v, 'str'), from = dashFrom('str', per);
+  const series = dashStrSeries(id);
+  const rec = exRecord(id);
+  const pts = series.filter(p => !from || p.d >= from);
+  const same = pts.filter(p => !p.alt);
+  const m = { tab: 'str', id: id, name: ex.name, per: per, hasAny: series.length > 0 };
+  m.sig = [id, per, rec ? rec.date : '', pts.map(p => p.d + ':' + p.v.toFixed(3) + (p.alt ? 'a' : '')).join(',')].join('|');
+  m.chart = pts.map(p => {
+    let of = false;
+    try { of = orderFlag(id, p.d); } catch (e) { /* без метки */ }
+    const isRec = !!(rec && rec.date === p.d);
+    return {
+      d: p.d, v: p.v, cls: isRec ? 'rec' : p.alt ? 'alt' : '',
+      tip: '<div class="d">' + escHtml(fmtDayShort(p.d)) + (p.d.slice(0, 4) !== todayISO().slice(0, 4) ? '.' + p.d.slice(0, 4) : '') + '</div>' +
+        '<b>' + dashSetText(p.set) + '</b><div>≈ ' + dashNum(p.v, 1) + ' кг силы</div>' +
+        ((isRec || p.alt || of) ? '<div>' + (isRec ? '<span class="tg" style="color:var(--accent-text);border-color:rgba(var(--accent-rgb),.5)">рекорд</span>' : '') +
+          (p.alt ? '<span class="tg">другой зал</span>' : '') + (of ? '<span class="tg">другой порядок</span>' : '') + '</div>' : '')
+    };
+  });
+  if (same.length >= 2) {
+    const a = same[0], b = same[same.length - 1], pct = (b.v / a.v - 1) * 100;
+    const alts = pts.length - same.length;
+    m.stat = { val: pct, cls: Math.abs(pct) < 0.5 ? 'flat' : pct > 0 ? 'up' : 'down',
+      fmt: x => (x > 0.049 ? '+' : x < -0.049 ? '−' : '') + dashNumFix(Math.abs(x)) + '%',
+      sub: dashNumFix(a.v) + ' → ' + dashNumFix(b.v) + ' кг · ' + dashPlural(same.length, 'тренировка', 'тренировки', 'тренировок') +
+        ' · с ' + dashWhen(a.d) + (alts ? ' · ' + dashPlural(alts, 'день', 'дня', 'дней') + ' в другом зале не в счёте' : '') };
+  } else {
+    m.stat = { few: true, sub: pts.length ? dashPlural(pts.length, 'тренировка', 'тренировки', 'тренировок') + ' за период' +
+      (pts.length > same.length ? ' (другой зал не сравнивается)' : '') : '' };
+  }
+  m.empty = !series.length ? 'нет записей с весом — график появится после первой тренировки'
+    : !pts.length ? 'за этот период записей нет — выбери период побольше' : '';
+  m.yDec = 0;
+  return m;
+}
+
+// ----- Замеры -----
+function dashMsPoints() {
+  const order = Object.keys(DASH_MS_SHORT);
+  return MS_POINTS.slice().sort((a, b) => {
+    const ia = order.indexOf(a.k), ib = order.indexOf(b.k);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+}
+function dashMsSeries(k) {
+  const map = {};
+  Object.keys(BODY_HISTORY_CHART).forEach(d => {
+    const x = BODY_HISTORY_CHART[d][k];
+    if (typeof x === 'number' && isFinite(x)) map[d] = { v: x, app: false };
+  });
+  const b = getBody();
+  bodyDates(b).forEach(d => {
+    const p = b[d].pts[k], x = p ? numOrNull(p.avg) : null;
+    if (x !== null && x > 0) map[d] = { v: x, app: true }; // из приложения — главнее
+  });
+  return Object.keys(map).sort().filter(d => !DASH_MS_SKIP.some(s => s.k === k && s.d === d && Math.abs(map[d].v - s.v) < 0.01))
+    .map(d => ({ d: d, v: map[d].v, app: map[d].app }));
+}
+function dashBodyModel(v) {
+  const points = dashMsPoints();
+  const pt = points.find(p => p.k === v.pt) || points[0];
+  const per = dashPer(v, 'body'), from = dashFrom('body', per);
+  const series = dashMsSeries(pt.k);
+  const pts = series.filter(p => !from || p.d >= from);
+  const m = { tab: 'body', pt: pt.k, points: points, per: per, hasAny: series.length > 0 };
+  m.sig = [pt.k, per, pts.map(p => p.d + ':' + p.v).join(',')].join('|');
+  m.chart = pts.map(p => ({
+    d: p.d, v: p.v, cls: '',
+    tip: '<div class="d">' + escHtml(fmtDayShort(p.d)) + (p.d.slice(0, 4) !== todayISO().slice(0, 4) ? '.' + p.d.slice(0, 4) : '') + '</div>' +
+      '<b>' + dashNum(p.v, 2) + ' см</b>' + (pt.noisy ? '<div class="d">шумный замер</div>' : '')
+  }));
+  if (pts.length >= 2) {
+    const a = pts[0], b = pts[pts.length - 1], dlt = b.v - a.v;
+    const good = pt.lower ? dlt < 0 : dlt > 0;
+    m.stat = { val: dlt, cls: Math.abs(dlt) < 0.05 ? 'flat' : good ? 'up' : 'down',
+      fmt: x => (x > 0.049 ? '+' : x < -0.049 ? '−' : '') + dashNumFix(Math.abs(x)) + ' см',
+      sub: dashNum(a.v, 2) + ' → ' + dashNum(b.v, 2) + ' см · ' + dashPlural(pts.length, 'замер', 'замера', 'замеров') +
+        ' · с ' + dashWhen(a.d) + (pt.noisy ? ' · шумный замер' : '') };
+  } else {
+    m.stat = { few: true, sub: pts.length === 1 ? '1 замер за период' : '' };
+  }
+  m.empty = !series.length ? 'замеров этой точки ещё нет' : !pts.length ? 'за этот период замеров нет — выбери период побольше' : '';
+  m.yDec = 1;
+  return m;
+}
+
+// ----- Объём -----
+function dashVolRows() {
+  const c = computeVolume(), order = [], items = {};
+  MUSCLE_ROWS.forEach(r => r.muscles.forEach(mu => { if (order.indexOf(mu) < 0) order.push(mu); }));
+  Object.keys(c.vol).forEach(mu => { if (order.indexOf(mu) < 0) order.push(mu); });
+  TRAINING_DAYS.forEach(day => {
+    const times = dayTimesPerWeek(day);
+    getProgram(day).forEach(ex => {
+      const sets = parseTotalSets(ex.sets);
+      Object.keys(ex.work || {}).forEach(mu => {
+        (items[mu] = items[mu] || []).push({ name: ex.name, day: day, w: ex.work[mu], sets: sets, times: times, v: ex.work[mu] * sets * times });
+      });
+    });
+  });
+  return order.map(mu => {
+    if (!DASH_MUSCLE_RU[mu]) console.warn('[levshub] дашборд: нет русского названия мышцы «' + mu + '» — добавь в DASH_MUSCLE_RU');
+    return { m: mu, name: DASH_MUSCLE_RU[mu] || mu, note: DASH_MUSCLE_NOTE[mu] || '', v: c.vol[mu] || 0, items: items[mu] || [] };
+  });
+}
+function dashVolHtml(rows) {
+  const max = Math.max.apply(null, rows.map(r => r.v).concat([0]));
+  const scale = Math.max(24, Math.ceil(max * 1.08));
+  const pct = x => (Math.min(x, scale) / scale * 100).toFixed(2);
+  const fw = w => w === 0.5 ? '½ × ' : w === 1 ? '' : dashNum(w, 2) + ' × ';
+  return '<div class="dv-head"><span>подходов в неделю · на мышцу</span>' +
+    '<button type="button" class="rest-info dv-info" aria-label="почему зона 10–20"><i class="ti ti-info-circle"></i></button></div>' +
+    '<div class="dv-rows" style="--z0:' + (10 / scale) + ';--z1:' + (20 / scale) + '">' +
+    '<div class="dv-zone" aria-hidden="true"><span>10</span><span>20</span></div>' +
+    rows.map((r, i) => {
+      const cls = r.v < 10 ? 'low' : r.v > 20 ? 'high' : 'ok';
+      const its = r.items.map(it =>
+        '<div class="dv-it"><span>' + escHtml(it.name + ' · ' + it.day + ' · ' + fw(it.w) + it.sets) + '</span>' +
+        '<span>' + (it.times === 1 ? '' : '×' + it.times + ' = ') + fmtVol(it.v) + '</span></div>').join('');
+      return '<div class="dv-row" data-i="' + i + '" role="button" tabindex="0">' +
+        '<div class="dv-name">' + escHtml(r.name) + (r.note ? ' <small>' + escHtml(r.note) + '</small>' : '') + '</div>' +
+        '<div class="dv-track"><div class="dv-bar ' + cls + '" style="width:' + pct(r.v) + '%;transition-delay:' + (i * 45) + 'ms"></div>' +
+        '<div class="dv-num" style="left:' + pct(r.v) + '%;transition-delay:' + (250 + i * 45) + 'ms">' + fmtVol(r.v) + '</div></div>' +
+        '<div class="dv-more">' + (its || '<div class="dv-it"><span>нет упражнений в программе</span><span></span></div>') +
+        (r.items.length > 1 ? '<div class="dv-it sum"><span>итого в неделю</span><span>' + fmtVol(r.v) + '</span></div>' : '') +
+        '</div></div>';
+    }).join('') + '</div>' +
+    '<div class="dash-foot">считается из программы и расписания: основное упражнение — 1 подход, помогающее — ½, 3+3 = 3 подхода на мышцу; ' +
+    'дни A, B, C — сколько раз стоят в неделе. Нажми на строку — из чего она сложена.</div>';
+}
+
+// ----- График: SVG своими руками -----
+function dashNice(x) {
+  const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * e;
+}
+// Плавная линия без выбросов выше/ниже точек: монотонная кубическая (Fritsch–Butland)
+function dashMonoPath(P) {
+  const n = P.length;
+  if (!n) return '';
+  if (n === 1) return 'M' + P[0][0] + ',' + P[0][1];
+  const dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0]; m[i] = dx[i] ? (P[i + 1][1] - P[i][1]) / dx[i] : 0; }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (m[i - 1] * m[i] <= 0) t[i] = 0;
+    else { const w1 = 2 * dx[i] + dx[i - 1], w2 = dx[i] + 2 * dx[i - 1]; t[i] = (w1 + w2) / (w1 / m[i - 1] + w2 / m[i]); }
+  }
+  // концы: не круче, чем нужно, чтобы не выйти за соседнюю точку
+  if (n > 2) { if (t[0] * m[0] > 0) t[0] = m[0]; if (t[n - 1] * m[n - 2] > 0) t[n - 1] = m[n - 2]; }
+  const r = v => Math.round(v * 100) / 100;
+  let d = 'M' + r(P[0][0]) + ',' + r(P[0][1]);
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += 'C' + r(P[i][0] + h) + ',' + r(P[i][1] + t[i] * h) + ' ' + r(P[i + 1][0] - h) + ',' + r(P[i + 1][1] - t[i + 1] * h) + ' ' + r(P[i + 1][0]) + ',' + r(P[i + 1][1]);
+  }
+  return d;
+}
+let dashGradN = 0;
+function dashDrawChart(host, model, animate) {
+  const W = Math.max(200, host.clientWidth), H = DASH_H;
+  const pts = model.chart;
+  // прежний график плавно уходит, новый рисуется поверх — без мигания
+  host.querySelectorAll('svg:not(.old), .dash-empty').forEach(el => {
+    el.classList.add('old');
+    if (!animate) { el.remove(); return; }
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 260);
+  });
+  dashHideTip(host);
+  host._geo = null;
+  if (model.empty || !pts.length) {
+    const e = document.createElement('div');
+    e.className = 'dash-empty';
+    e.textContent = model.empty;
+    if (animate) { e.style.opacity = '0'; host.appendChild(e); requestAnimationFrame(() => { e.style.opacity = ''; }); }
+    else host.appendChild(e);
+    return;
+  }
+  const L = 32, R = W - 10, T = 14, B = H - 24;
+  let lo = Math.min.apply(null, pts.map(p => p.v)), hi = Math.max.apply(null, pts.map(p => p.v));
+  let span = hi - lo;
+  if (span < 1e-6) span = Math.max(Math.abs(hi) * 0.04, 1);
+  lo -= span * 0.2; hi += span * 0.2;
+  let step = dashNice((hi - lo) / 3);
+  let ticks = [];
+  for (let k = 0; k < 3 && !ticks.length; k++) {
+    ticks = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(v);
+    if (ticks.length > 3) { step = dashNice(step * 1.6); ticks = []; }
+  }
+  const tms = pts.map(p => { const a = p.d.split('-').map(Number); return Date.UTC(a[0], a[1] - 1, a[2]); });
+  const t0 = tms[0], t1 = tms[tms.length - 1];
+  const X = i => pts.length === 1 ? (L + R) / 2 : L + 6 + (tms[i] - t0) / (t1 - t0) * (R - L - 12);
+  const Y = v => B - (v - lo) / (hi - lo) * (B - T);
+  const P = pts.map((p, i) => [X(i), Y(p.v)]);
+  const r2 = v => Math.round(v * 100) / 100;
+  const gid = 'dashG' + (++dashGradN);
+  const line = dashMonoPath(P);
+  const area = pts.length > 1 ? line + 'L' + r2(P[P.length - 1][0]) + ',' + B + 'L' + r2(P[0][0]) + ',' + B + 'Z' : '';
+  const dec = step < 1 ? 1 : 0;
+  // подписи дат: не больше 4, не налезают
+  const lab = [];
+  const cand = pts.length <= 4 ? pts.map((p, i) => i) : [0, 1, 2, 3].map(k => Math.round(k * (pts.length - 1) / 3));
+  cand.forEach(i => {
+    const x = P[i][0];
+    if (lab.length && x - P[lab[lab.length - 1]][0] < 40) return;
+    lab.push(i);
+  });
+  if (pts.length > 1 && lab[lab.length - 1] !== pts.length - 1) {
+    if (lab.length > 1 && P[pts.length - 1][0] - P[lab[lab.length - 1]][0] < 40) lab.pop();
+    lab.push(pts.length - 1);
+  }
+  const rr = pts.length > 40 ? 2.4 : pts.length > 20 ? 2.9 : 3.4;
+  let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' +
+    '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" style="stop-color:var(--red);stop-opacity:0.2"/><stop offset="1" style="stop-color:var(--red);stop-opacity:0"/></linearGradient></defs>' +
+    '<g class="dash-grid">' + ticks.map(v => '<line x1="' + L + '" x2="' + W + '" y1="' + r2(Y(v)) + '" y2="' + r2(Y(v)) + '"/>').join('') + '</g>' +
+    '<g class="dash-axis">' + ticks.map(v => '<text x="' + (L - 6) + '" y="' + r2(Y(v)) + '" dy="0.32em" text-anchor="end">' + dashNum(v, dec) + '</text>').join('') +
+    lab.map((i, k) => '<text x="' + r2(P[i][0]) + '" y="' + (H - 6) + '" text-anchor="' + (pts.length === 1 ? 'middle' : k === 0 && P[i][0] < L + 24 ? 'start' : (i === pts.length - 1 && P[i][0] > R - 24) ? 'end' : 'middle') + '">' + fmtDM(pts[i].d) + '</text>').join('') + '</g>' +
+    (area ? '<path class="dash-area" fill="url(#' + gid + ')" d="' + area + '"/>' : '') +
+    (pts.length > 1 ? '<path class="dash-line" d="' + line + '"/>' : '') +
+    '<line class="dash-cursor" x1="0" x2="0" y1="' + T + '" y2="' + B + '"/>' +
+    '<circle class="dash-ring" r="8" cx="-20" cy="-20"/>' +
+    pts.map((p, i) => '<g class="dash-pt ' + p.cls + '"><circle cx="' + r2(P[i][0]) + '" cy="' + r2(P[i][1]) + '" r="' + (p.cls === 'rec' ? rr + 1.2 : rr) + '"/></g>').join('') +
+    '</svg>';
+  host.insertAdjacentHTML('beforeend', s);
+  const svg = host.lastElementChild;
+  host._geo = { P: P, pts: pts, T: T, B: B, W: W };
+  const lineEl = svg.querySelector('.dash-line'), areaEl = svg.querySelector('.dash-area');
+  const dots = svg.querySelectorAll('.dash-pt');
+  if (!animate || reducedMotion()) {
+    if (areaEl) { areaEl.style.transition = 'none'; areaEl.classList.add('in'); }
+    dots.forEach(g => { g.style.transition = 'none'; g.classList.add('in'); });
+    return;
+  }
+  // линия «рисуется» слева направо, потом заливка и точки
+  if (lineEl) {
+    const len = lineEl.getTotalLength();
+    lineEl.style.strokeDasharray = len + ' ' + len;
+    lineEl.style.strokeDashoffset = len;
+    void lineEl.getBoundingClientRect();
+    lineEl.style.transition = 'stroke-dashoffset 900ms var(--ease)';
+    lineEl.style.strokeDashoffset = '0';
+    setTimeout(() => { lineEl.style.strokeDasharray = ''; lineEl.style.strokeDashoffset = ''; lineEl.style.transition = ''; }, 1000);
+  }
+  const n = dots.length;
+  dots.forEach((g, i) => { g.style.transitionDelay = (n > 1 ? 520 + Math.round(i * Math.min(40, 420 / n)) : 150) + 'ms'; });
+  requestAnimationFrame(() => {
+    if (areaEl) areaEl.classList.add('in');
+    dots.forEach(g => g.classList.add('in'));
+  });
+}
+// ----- Касание графика: линия и подсказка -----
+function dashHideTip(host) {
+  if (!host) return;
+  const tip = host.querySelector('.dash-tip');
+  if (tip) tip.classList.remove('on');
+  host.querySelectorAll('svg:not(.old) .dash-cursor, svg:not(.old) .dash-ring').forEach(el => el.classList.remove('on'));
+}
+function dashScrub(host, clientX) {
+  const g = host._geo;
+  if (!g) return;
+  const rect = host.getBoundingClientRect(), x = clientX - rect.left;
+  let best = 0;
+  g.P.forEach((p, i) => { if (Math.abs(p[0] - x) < Math.abs(g.P[best][0] - x)) best = i; });
+  const px = g.P[best][0], py = g.P[best][1];
+  const svg = host.querySelector('svg:not(.old)');
+  if (!svg) return;
+  const cur = svg.querySelector('.dash-cursor'), ring = svg.querySelector('.dash-ring');
+  cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.classList.add('on');
+  ring.setAttribute('cx', px); ring.setAttribute('cy', py); ring.classList.add('on');
+  let tip = host.querySelector('.dash-tip');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'dash-tip'; host.appendChild(tip); }
+  if (tip._i !== best || tip._g !== g) { tip.innerHTML = g.pts[best].tip; tip._i = best; tip._g = g; }
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  const left = Math.max(0, Math.min(g.W - tw, px - tw / 2));
+  // над точкой, у верхнего края — под ней (палец не закрывает)
+  const top = py - th - 14 >= -6 ? py - th - 14 : Math.min(DASH_H - th, py + 14);
+  tip.style.left = left + 'px';
+  tip.style.top = top + 'px';
+  tip.classList.add('on');
+}
+function dashBindChart(host) {
+  if (host._bound) return;
+  host._bound = true;
+  host.addEventListener('pointerdown', (e) => { host._down = true; dashScrub(host, e.clientX); });
+  host.addEventListener('pointermove', (e) => { if (host._down || e.pointerType === 'mouse') dashScrub(host, e.clientX); });
+  host.addEventListener('pointerup', () => { host._down = false; });
+  // страница прокручивается пальцем вверх-вниз — подсказку убираем, прокрутке не мешаем (touch-action: pan-y)
+  host.addEventListener('pointercancel', () => { host._down = false; dashHideTip(host); });
+  host.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') dashHideTip(host); });
+}
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest && e.target.closest('.dash-chart')) return;
+  document.querySelectorAll('.dash-chart').forEach(dashHideTip);
+}, true);
+// Число сверху досчитывает до значения
+function dashCount(el, to, fmt, animate) {
+  const from = typeof el._v === 'number' ? el._v : 0;
+  el._v = to;
+  cancelAnimationFrame(el._raf || 0);
+  if (!animate || reducedMotion() || Math.abs(to - from) < 1e-9) { el.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 700;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur);
+    el.textContent = fmt(from + (to - from) * EASE_OUT(k));
+    if (k < 1) el._raf = requestAnimationFrame(step);
+  };
+  el._raf = requestAnimationFrame(step);
+}
+
+// ----- Сборка карточки -----
+let dashSig = null, dashSplashT = 0;
+function dashSkeleton(tab) {
+  if (tab === 'vol') return '';
+  const head = tab === 'str'
+    ? '<button type="button" class="dash-pick" aria-label="выбрать упражнение"><span></span><i>▾</i></button>'
+    : '<div class="dash-chips pts"></div>';
+  return head + '<div class="dash-chips per"></div>' +
+    '<div class="dash-stat"><div class="dash-big"></div><div class="dash-stat-sub"></div></div>' +
+    '<div class="dash-chart"></div>' +
+    (tab === 'str' ? '<div class="dash-foot">сила 1-го подхода · вес × (1 + повторы/30) · 3+3 — по слабой стороне · ' +
+      'латунная точка — рекорд, пустой кружок — другой зал (в процент не входит)</div>'
+      : '<div class="dash-foot">среднее двух замеров · до 29.11 — старые замеры из таблицы</div>');
+}
+function renderDash(opts) {
+  opts = opts || {};
+  const card = document.getElementById('dashCard'), pane = document.getElementById('dashPane');
+  if (!card || !pane) return;
+  const v = dashView();
+  const tab = ['str', 'body', 'vol'].indexOf(v.tab) >= 0 ? v.tab : 'str';
+  const bar = document.getElementById('dashTabs');
+  bar.querySelectorAll('.toggle-seg').forEach(s => {
+    const on = s.dataset.tab === tab;
+    s.classList.toggle('active', on);
+    s.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  requestAnimationFrame(() => updateToggleIndicator(bar));
+  if (!pane.offsetWidth) { dashSig = null; return; } // главная скрыта — нарисуем, когда откроется
+  // при запуске под заставкой: рисуем сразу без анимации (место на странице), а анимацию — когда заставка уходит
+  const sp = document.getElementById('splash');
+  if (sp && !sp.classList.contains('hide') && !opts.afterSplash) {
+    if (!dashSplashT) dashSplashT = setTimeout(() => { dashSplashT = 0; pane.dataset.tab = ''; dashSig = null; renderDash({ afterSplash: true }); }, 2050);
+    opts = Object.assign({}, opts, { animate: false });
+  }
+  let model;
+  try {
+    model = tab === 'str' ? dashStrModel(v) : tab === 'body' ? dashBodyModel(v) : { tab: 'vol', rows: dashVolRows() };
+  } catch (e) {
+    console.error('[levshub] дашборд', e);
+    pane.innerHTML = '<div class="dash-foot">не получилось посчитать — напиши Claude</div>';
+    return;
+  }
+  if (tab === 'vol') model.sig = JSON.stringify(model.rows.map(r => [r.m, r.v, r.items.length]));
+  const sig = tab + '|' + pane.offsetWidth + '|' + model.sig;
+  if (!opts.force && sig === dashSig) return; // ничего не поменялось — не перерисовываем (и не повторяем анимацию)
+  dashSig = sig;
+  const animate = opts.animate !== false;
+  const newTab = pane.dataset.tab !== tab;
+  if (newTab) {
+    pane.dataset.tab = tab;
+    pane.innerHTML = tab === 'vol' ? dashVolHtml(model.rows) : dashSkeleton(tab);
+    pane.classList.remove('swap');
+    if (animate && !reducedMotion()) { void pane.offsetWidth; pane.classList.add('swap'); }
+  }
+  if (tab === 'vol') {
+    if (!newTab) pane.innerHTML = dashVolHtml(model.rows);
+    const els = pane.querySelectorAll('.dv-bar, .dv-num');
+    if (!animate || reducedMotion()) els.forEach(el => { el.style.transition = 'none'; el.classList.add('in'); });
+    else requestAnimationFrame(() => requestAnimationFrame(() => els.forEach(el => el.classList.add('in'))));
+    return;
+  }
+  // заголовок: упражнение или чипы замеров
+  if (tab === 'str') {
+    pane.querySelector('.dash-pick span').textContent = model.name;
+  } else {
+    const box = pane.querySelector('.dash-chips.pts');
+    if (newTab || box.childElementCount !== model.points.length) {
+      box.innerHTML = model.points.map(p => '<button type="button" class="dash-chip" data-pt="' + p.k + '">' +
+        escHtml(DASH_MS_SHORT[p.k] || p.name) + (p.noisy ? '<small>шумный</small>' : '') + '</button>').join('');
+    }
+    box.querySelectorAll('.dash-chip').forEach(c => c.classList.toggle('on', c.dataset.pt === model.pt));
+    // выбранный чип — в пределах ряда (плавно подкручиваем, если ушёл за край)
+    const on = box.querySelector('.dash-chip.on');
+    if (on) {
+      const l = on.offsetLeft - 14, r = on.offsetLeft + on.offsetWidth + 14 - box.clientWidth;
+      const to = box.scrollLeft > l ? l : box.scrollLeft < r ? r : null;
+      if (to !== null) {
+        if (newTab || !animate || reducedMotion()) box.scrollLeft = Math.max(0, to);
+        else box.scrollTo({ left: Math.max(0, to), behavior: 'smooth' });
+      }
+    }
+  }
+  const perBox = pane.querySelector('.dash-chips.per');
+  if (newTab) perBox.innerHTML = DASH_PERIODS[tab].map(p => '<button type="button" class="dash-chip" data-per="' + p[0] + '">' + p[1] + '</button>').join('');
+  perBox.querySelectorAll('.dash-chip').forEach(c => c.classList.toggle('on', c.dataset.per === model.per));
+  // число сверху
+  const big = pane.querySelector('.dash-big'), sub = pane.querySelector('.dash-stat-sub');
+  big.className = 'dash-big' + (model.stat.few ? ' few' : ' ' + model.stat.cls);
+  if (model.stat.few) { big._v = 0; big.textContent = 'мало данных за период'; }
+  else dashCount(big, model.stat.val, model.stat.fmt, animate);
+  sub.textContent = model.stat.sub;
+  const host = pane.querySelector('.dash-chart');
+  dashBindChart(host);
+  dashDrawChart(host, model, animate);
+}
+function openDashPicker() {
+  const v = dashView(), groups = dashExGroups();
+  const all = [].concat.apply([], groups.map(g => g.list));
+  const cur = all.some(e => e.id === v.ex) ? v.ex : dashDefaultEx(groups);
+  openModal('<div class="modal-head"><div class="t">упражнение</div><button class="x" onclick="closeModal()"><i class="ti ti-x"></i></button></div>' +
+    groups.filter(g => g.list.length).map(g => '<div class="dash-list-g">' + escHtml(g.title) + '</div>' +
+      g.list.map(e => {
+        const n = dashStrSeries(e.id).length;
+        return '<button type="button" class="dash-list-i' + (n ? '' : ' none') + (e.id === cur ? ' on' : '') + '" data-id="' + escHtml(e.id) + '">' +
+          '<span>' + escHtml(e.name) + '</span><small>' + (n ? dashPlural(n, 'тренировка', 'тренировки', 'тренировок') : 'нет записей') + '</small></button>';
+      }).join('')).join(''));
+  const box = document.getElementById('modalBox');
+  box.querySelectorAll('.dash-list-i').forEach(b => b.addEventListener('click', () => {
+    setDashView({ ex: b.dataset.id });
+    closeModal();
+    renderDash();
+  }));
+  const on = box.querySelector('.dash-list-i.on');
+  if (on) on.scrollIntoView({ block: 'center' });
+}
+document.getElementById('dashCard').addEventListener('click', (e) => {
+  const t = e.target.closest ? e.target : null;
+  if (!t) return;
+  const seg = t.closest('#dashTabs .toggle-seg');
+  if (seg) { closeRestInfo(); setDashView({ tab: seg.dataset.tab }); renderDash(); return; }
+  if (t.closest('.dash-pick')) { openDashPicker(); return; }
+  const chip = t.closest('.dash-chip');
+  if (chip) {
+    const v = dashView();
+    if (chip.dataset.per) {
+      const tab = ['str', 'body'].indexOf(v.tab) >= 0 ? v.tab : 'str';
+      const per = Object.assign({}, v.per || {});
+      per[tab] = chip.dataset.per;
+      setDashView({ per: per });
+    } else if (chip.dataset.pt) setDashView({ pt: chip.dataset.pt });
+    renderDash();
+    return;
+  }
+  const info = t.closest('.dv-info');
+  if (info) { e.stopPropagation(); toggleRestInfo(info, DASH_VOL_INFO, '<i class="ti ti-chart-bar"></i>объём'); return; }
+  const row = t.closest('.dv-row');
+  if (row) {
+    const open = !row.classList.contains('open');
+    row.parentNode.querySelectorAll('.dv-row.open').forEach(r => r.classList.remove('open'));
+    row.classList.toggle('open', open);
+  }
+});
+// поворот экрана / другая ширина — перерисовать без анимации
+let dashResizeT = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(dashResizeT);
+  dashResizeT = setTimeout(() => renderDash({ animate: false }), 150);
+});
 
 // ----- v6.2 (21.10.2026): резервная копия, новая точка отсчёта, чистка заметок -----
 // 1) До любых изменений — полная копия всех данных приложения в levshub_backup_2026-10-21.
@@ -6791,6 +7491,23 @@ function backupV89() {
   localStorage.setItem(V89_BACKUP_KEY, json);
   return localStorage.getItem(V89_BACKUP_KEY) === json;
 }
+// ----- v8.8 (12.12.2026): дашборд на главной — копия данных перед обновлением -----
+// Обновление только показывает данные и ничего в них не пишет (кроме маленького levshub_dash_view — выбор на дашборде).
+// Номер v90 занят отметкой чистки памяти (v8.7.2), поэтому копия — v91. Полных копий в приложении — не больше трёх (storageV90).
+const V91_BACKUP_KEY = 'levshub_backup_v91';
+function backupV91() {
+  if (LS.getRaw('levshub_mig_v91')) return;
+  try {
+    if (localStorage.getItem(V91_BACKUP_KEY) === null) {
+      const json = JSON.stringify({ created: new Date().toISOString(), app: "lev'shub", keys: collectAllData(false) });
+      localStorage.setItem(V91_BACKUP_KEY, json);
+      if (localStorage.getItem(V91_BACKUP_KEY) !== json) return;
+    }
+    localStorage.setItem('levshub_mig_v91', todayISO());
+  } catch (e) {
+    console.error('[levshub] резервная копия v8.8 не записана', e);
+  }
+}
 // true — что-то изменено (надо отправить в облако) или запрошен полный журнал из облака
 function repairV89() {
   try {
@@ -8006,8 +8723,9 @@ const CLOUD_LOGINS = { 'lev': 'lev.rzn.office@gmail.com' }; // тот же ак�
 const AUTH_KEY = 'levshub_auth';
 const SYNC_STATE_KEY = 'levshub_sync_state';
 const SYNC_DIRTY_KEY = 'levshub_sync_dirty';
-// В облако не идут: журнал (у него своя таблица), вход, служебное синхронизации, счётчики подходов за день, таймер
-const KV_SKIP = /^levshub_(log$|auth$|sync_|session_|timer_|training_view$|day_override_)/;
+// В облако не идут: журнал (у него своя таблица), вход, служебное синхронизации, счётчики подходов за день, таймер,
+// выбор на дашборде (v8.8 — у каждого телефона свой)
+const KV_SKIP = /^levshub_(log$|auth$|sync_|session_|timer_|training_view$|day_override_|dash_)/;
 
 // ----- Вход -----
 function getAuth() {
@@ -8512,7 +9230,7 @@ function initCloud() {
 // данные придут из облака уже в новом виде. Ставим отметки, чтобы переносы не наплодили пустых записей.
 const FRESH_DEVICE = ['levshub_workout', 'levshub_workout_A', 'levshub_workout_B', LOG_KEY].every(k => localStorage.getItem(k) === null);
 if (FRESH_DEVICE) {
-  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86', 'levshub_mig_v87', 'levshub_mig_v88', 'levshub_mig_v89', 'levshub_mig_v90'].forEach(k => {
+  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86', 'levshub_mig_v87', 'levshub_mig_v88', 'levshub_mig_v89', 'levshub_mig_v90', 'levshub_mig_v91'].forEach(k => {
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, todayISO()); } catch (e) {}
   });
 } else {
@@ -8536,6 +9254,7 @@ if (FRESH_DEVICE) {
   backupV87(); // программа v8.6 (11.12): копия данных перед новым порядком A, махами · legs, пек-деком одной рукой
   migrateV88(); // v8.7 (12.12): копия данных; записи 11.12 — в рычажную тягу и запястья с гантелью
   repairV89(); // v8.7.1 (12.12): рычажная тяга 11.12 — восстановление, если записи там нет
+  backupV91(); // v8.8 (12.12): копия данных перед дашбордом на главной (данные не меняются)
 }
 runSplash();
 const initialPreset = loadTimerPreset();
