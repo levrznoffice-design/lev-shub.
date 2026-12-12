@@ -6683,12 +6683,133 @@ function migrateV88() {
     if (wch) LS.set('levshub_workout', wd);
     const st = getSetups();
     if (moved.lat_pulldown && st.lat_pulldown && !st.lever_pulldown) { st.lever_pulldown = st.lat_pulldown; LS.set(SETUP_KEY, st); }
-    // отметка — когда обе части сделаны (или переносить было нечего); иначе попробуем при следующем открытии
-    const latOk = !entryHasData(day('lat_pulldown'));
-    const wristOk = !entryHasData(day('wrist_curl')) || !noReps(day('wrist_curl'));
+    // отметка — только когда записи 11.12 реально лежат в новых карточках (v8.7.1: раньше отметка ставилась и там,
+    // где 11.12 на устройстве ещё не было — потом пришедшие из облака записи оставались без переноса)
+    const latOk = entryHasData(day('lever_pulldown')) && !entryHasData(day('lat_pulldown'));
+    const wristOk = entryHasData(day('wrist_curl_db')) && (!entryHasData(day('wrist_curl')) || !noReps(day('wrist_curl')));
     if (latOk && wristOk) localStorage.setItem('levshub_mig_v88', todayISO());
   } catch (e) {
     console.error('[levshub] v8.7 не записана', e);
+  }
+}
+
+// ----- v8.7.1 (12.12.2026): рычажная тяга 11.12 — восстановление -----
+// После v8.7 на телефоне дата 11.12 у тяги верхнего блока оказалась пустой, а в рычажной тяге записи не было.
+// Что делаем (каждый раз при открытии и после синхронизации, пока запись не на месте):
+// 0) полная копия всех данных — levshub_backup_v89 (один раз; levshub_backup_v88 не трогаем — там данные до переноса);
+//    состояние до восстановления — в levshub_sync_diag_v89 (только на этом устройстве, попадает в файл «копия»);
+// 1) в рычажной тяге за 11.12 уже есть подходы — ничего не делаем;
+// 2) иначе берём день 11.12 тяги верхнего блока (1-й подход 150 кг): с этого устройства, если он ещё не перенесён,
+//    иначе из копии levshub_backup_v88 (затем — из более ранних копий) и кладём в рычажную тягу как есть
+//    (подходы, RIR, разминка, снимок настройки) с новым временем правки — так запись уйдёт в облако и не будет затёрта;
+// 3) не нашли на устройстве — один раз просим у облака весь журнал заново (строка могла быть пропущена при
+//    синхронизации), после синхронизации проверяем снова.
+const V89_BACKUP_KEY = 'levshub_backup_v89';
+const V89_DIAG_KEY = 'levshub_sync_diag_v89';
+function latDayFromBackup(key) {
+  try {
+    const b = JSON.parse(localStorage.getItem(key) || 'null');
+    const raw = b && b.keys && b.keys[LOG_KEY];
+    const blog = raw ? JSON.parse(raw) : null;
+    const e = blog && blog.lat_pulldown && blog.lat_pulldown[V88_DAY];
+    return (entryHasData(e) && numOrNull((e.sets[0] || {}).w) === 150) ? e : null;
+  } catch (er) { return null; }
+}
+function backupV89() {
+  if (localStorage.getItem(V89_BACKUP_KEY) !== null) return true;
+  const json = JSON.stringify({ created: new Date().toISOString(), app: "lev'shub", keys: collectAllData(false) });
+  localStorage.setItem(V89_BACKUP_KEY, json);
+  return localStorage.getItem(V89_BACKUP_KEY) === json;
+}
+// true — что-то изменено (надо отправить в облако) или запрошен полный журнал из облака
+function repairV89() {
+  try {
+    let changedAny = false;
+    // отметка v8.7 стоит, а записи 11.12 на этом устройстве не перенесены (старая отметка ставилась и без переноса) —
+    // перенос v8.7 заново: он сам проверяет записи и ничего не задваивает
+    if (LS.getRaw('levshub_mig_v88')) {
+      const l0 = getLog(), d0 = (id) => (l0[id] && typeof l0[id] === 'object') ? l0[id][V88_DAY] : undefined;
+      const lat0 = d0('lat_pulldown'), wr0 = d0('wrist_curl');
+      const latPending = entryHasData(lat0) && numOrNull((lat0.sets[0] || {}).w) === 150;
+      const wristPending = entryHasData(wr0) && !entryHasData(d0('wrist_curl_db')) &&
+        wr0.sets.every(s => !s || (numOrNull(s.r) === null && numOrNull(s.rl) === null && numOrNull(s.rr) === null));
+      if (latPending || wristPending) {
+        if (!backupV89()) return false;
+        const n0 = getDirty().length;
+        localStorage.removeItem('levshub_mig_v88');
+        migrateV88();
+        changedAny = getDirty().length !== n0;
+      }
+    }
+    const D = V88_DAY, log = getLog();
+    const day = (id) => (log[id] && typeof log[id] === 'object') ? log[id][D] : undefined;
+    if (entryHasData(day('lever_pulldown'))) {
+      if (!LS.getRaw('levshub_mig_v89')) localStorage.setItem('levshub_mig_v89', todayISO());
+      return changedAny;
+    }
+    // 0) копия и диагностика — до любых записей
+    if (!backupV89()) return false;
+    if (localStorage.getItem(V89_DIAG_KEY) === null) {
+      const brief = (e) => e ? { sets: e.sets, t: e.t, wu: e.wu, setup: e.setup } : null;
+      const st = getSyncState();
+      localStorage.setItem(V89_DIAG_KEY, JSON.stringify({
+        at: new Date().toISOString(),
+        lever_1112: brief(day('lever_pulldown')), lat_1112: brief(day('lat_pulldown')),
+        backup_v88: localStorage.getItem('levshub_backup_v88') !== null, backup_v88_lat_1112: brief(latDayFromBackup('levshub_backup_v88')),
+        mig_v88: LS.getRaw('levshub_mig_v88'), signed_in: !!getAuth(), logPull: st.logPull || null, lastOk: st.lastOk || null,
+        dirty: getDirty().filter(k => /\|2026-12-11$/.test(k)), order_1112: getOrder(D)
+      }));
+    }
+    // 2) источник: незаперенесённый день на устройстве → копия v88 → более ранние копии
+    let src = null;
+    const lat = day('lat_pulldown');
+    if (entryHasData(lat) && numOrNull((lat.sets[0] || {}).w) === 150) src = lat;
+    if (!src) src = latDayFromBackup('levshub_backup_v88');
+    if (!src) ['levshub_backup_v87', 'levshub_backup_v86'].some(k => (src = latDayFromBackup(k)));
+    if (!src) {
+      // 3) один раз — весь журнал из облака заново (applyLogRows берёт только то, что новее, — своё не затрёт)
+      if (getAuth() && !LS.getRaw('levshub_sync_v89_fullpull')) {
+        const st = getSyncState();
+        delete st.logPull;
+        saveSyncState(st);
+        localStorage.setItem('levshub_sync_v89_fullpull', new Date().toISOString());
+        return true; // синхронизация запустится ещё раз и заберёт весь журнал
+      }
+      return false;
+    }
+    let now = Date.now();
+    log.lever_pulldown = (log.lever_pulldown && typeof log.lever_pulldown === 'object') ? log.lever_pulldown : {};
+    log.lever_pulldown[D] = Object.assign(JSON.parse(JSON.stringify(src)), { t: now++ });
+    const dirty = ['lever_pulldown'];
+    // тяга верхнего блока за 11.12 остаётся пустой (если на устройстве там ещё прежняя запись — очищаем)
+    if (entryHasData(day('lat_pulldown')) && JSON.stringify(day('lat_pulldown').sets) === JSON.stringify(src.sets)) {
+      log.lat_pulldown[D] = { sets: [], t: now++ };
+      dirty.push('lat_pulldown');
+    }
+    localStorage.setItem(LOG_KEY, JSON.stringify(log));
+    dirty.forEach(id => markLogDirty(id, D));
+    // порядок тренировки 11.12 — с рычажной тягой; заметка и настройка — как в v8.7 (копией, у прежней остаются)
+    const orders = getOrders(), o = orders[D];
+    if (o && typeof o === 'object') {
+      const before = JSON.stringify(o);
+      const sw = (id) => id === 'lat_pulldown' ? 'lever_pulldown' : id;
+      if (Array.isArray(o.ev)) o.ev.forEach(ev => { if (Array.isArray(ev)) ev[0] = sw(ev[0]); });
+      if (Array.isArray(o.bz)) o.bz.forEach(b => { if (Array.isArray(b)) b[0] = sw(b[0]); });
+      ['done', 'q'].forEach(k => { if (Array.isArray(o[k])) o[k] = o[k].map(sw); });
+      if (JSON.stringify(o) !== before) LS.set(ORDER_KEY, orders);
+    }
+    const wd = getWorkoutData(), n = wd.lat_pulldown && typeof wd.lat_pulldown.n === 'string' ? wd.lat_pulldown.n : '';
+    if (n.trim() && !(wd.lever_pulldown && typeof wd.lever_pulldown.n === 'string' && wd.lever_pulldown.n.trim())) {
+      wd.lever_pulldown = Object.assign({}, wd.lever_pulldown || {}, { n: n });
+      LS.set('levshub_workout', wd);
+    }
+    const sts = getSetups();
+    if (sts.lat_pulldown && !sts.lever_pulldown) { sts.lever_pulldown = sts.lat_pulldown; LS.set(SETUP_KEY, sts); }
+    localStorage.setItem('levshub_mig_v89', todayISO());
+    return true;
+  } catch (e) {
+    console.error('[levshub] v8.7.1: восстановление рычажной тяги не записано', e);
+    return false;
   }
 }
 
@@ -8027,7 +8148,9 @@ function applyKvRows(rows, st) {
     const v = localStorage.getItem(k), known = st.kv[k];
     if (v === r.value) { st.kv[k] = { h: strHash(v), t: r.t }; return; }
     // отметки разовых переносов: годится любая версия, свою не трогаем
-    if (/^levshub_mig_/.test(k) && v !== null) { st.kv[k] = { h: strHash(v), t: r.t }; return; }
+    // (12.12.2026, v8.7.1) отметки разовых переносов из облака не берём вообще: перенос делается на самом
+    // устройстве по его данным; чужая отметка заставила бы пропустить свой перенос
+    if (/^levshub_mig_/.test(k)) { if (v !== null) st.kv[k] = { h: strHash(v), t: r.t }; return; }
     // (01.12.2026) вернулась наша же прошлая отправка, а на телефоне с тех пор записано новое (порядок тренировки
     // меняется с каждым подходом) — это не правка в облаке: своё не откатываем, новое уйдёт следом в pushKv
     if (known && v !== null && Number(r.t) === Number(known.t) && strHash(r.value) === known.h) return;
@@ -8136,6 +8259,11 @@ async function doSync() {
       saveSyncState(st);
     }
     setCloud('ok');
+    // v8.7.1: записи 11.12 могли прийти из облака только сейчас — перенос/восстановление и отправка
+    let fixed = false;
+    if (!LS.getRaw('levshub_mig_v88') && !FRESH_DEVICE) { const d0 = getDirty().length; migrateV88(); fixed = getDirty().length !== d0; }
+    if (!FRESH_DEVICE && repairV89()) fixed = true;
+    if (fixed) { changed++; syncQueued = true; }
     if (changed) refreshAfterPull();
   } catch (e) {
     console.error('[levshub] синхронизация', e);
@@ -8311,7 +8439,7 @@ function initCloud() {
 // данные придут из облака уже в новом виде. Ставим отметки, чтобы переносы не наплодили пустых записей.
 const FRESH_DEVICE = ['levshub_workout', 'levshub_workout_A', 'levshub_workout_B', LOG_KEY].every(k => localStorage.getItem(k) === null);
 if (FRESH_DEVICE) {
-  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86', 'levshub_mig_v87', 'levshub_mig_v88'].forEach(k => {
+  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86', 'levshub_mig_v87', 'levshub_mig_v88', 'levshub_mig_v89'].forEach(k => {
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, todayISO()); } catch (e) {}
   });
 } else {
@@ -8333,6 +8461,7 @@ if (FRESH_DEVICE) {
   backupV86(); // v8.6: копия данных перед подсказкой веса разминки
   backupV87(); // программа v8.6 (11.12): копия данных перед новым порядком A, махами · legs, пек-деком одной рукой
   migrateV88(); // v8.7 (12.12): копия данных; записи 11.12 — в рычажную тягу и запястья с гантелью
+  repairV89(); // v8.7.1 (12.12): рычажная тяга 11.12 — восстановление, если записи там нет
 }
 runSplash();
 const initialPreset = loadTimerPreset();
