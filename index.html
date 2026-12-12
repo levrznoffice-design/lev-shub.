@@ -2572,11 +2572,81 @@ const SCHEDULE = ['rest','C','A','B','C','A','B'];
 // ================= STORAGE =================
 const LS = {
   get(k, def=null) { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch(e) { return def; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} scheduleSync(); },
+  // v8.7.2: не записалось (память приложения заполнена) — предупреждение, а не тихая потеря
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) { storageWriteFailed(k, e); } scheduleSync(); },
   getRaw(k, def=null) { const v = localStorage.getItem(k); return v === null ? def : v; },
-  setRaw(k, v) { localStorage.setItem(k, v); scheduleSync(); },
+  setRaw(k, v) { try { localStorage.setItem(k, v); } catch(e) { storageWriteFailed(k, e); } scheduleSync(); },
   remove(k) { localStorage.removeItem(k); }
 };
+
+// ----- v8.7.2 (12.12.2026): место в памяти приложения -----
+// На iPhone у приложения ~5 МБ. К 12.12.2026 их почти целиком заняли копии: полные копии от каждого обновления
+// (levshub_backup_v7…v85, ~2.5 МБ) и копии при конфликтах синхронизации (levshub_backup_conflict_*, ~2.2 МБ).
+// Из-за этого с 08.12 не записывались копии перед обновлениями — а без копии переносы по правилу ничего не делают
+// (так и не перенеслись записи 11.12). Сами записи (журнал, заметки, замеры, сон) занимают ~0.3 МБ.
+// С разрешения Льва (12.12.2026): копии при конфликтах убираются, полных копий в приложении — не больше 2–3
+// (все прежние есть в файле «копия» от 12.12.2026 и в облаке). Копии из облака обратно не скачиваются.
+let storageWarnAt = 0;
+function storageWriteFailed(k, e) {
+  console.error('[levshub] не записалось: ' + k, e);
+  const now = Date.now();
+  if (now - storageWarnAt < 30000) return;
+  storageWarnAt = now;
+  let el = document.getElementById('storeWarn');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'storeWarn';
+    el.setAttribute('role', 'alert');
+    el.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:300;padding:12px 14px;border-radius:13px;' +
+      'background:var(--warn);color:#fff;font-size:13px;line-height:1.4;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:opacity .3s ease';
+    document.body.appendChild(el);
+    el.addEventListener('click', () => { el.style.opacity = '0'; });
+  }
+  el.textContent = 'Память приложения заполнена — последняя запись не сохранилась. Сделай «копию» и напиши Claude.';
+  el.style.opacity = '1';
+  setTimeout(() => { el.style.opacity = '0'; }, 8000);
+}
+// Полные копии по порядку версий: 2026-10-21 → 0, v7 → 7, v8 → 8, v81 → 8.1, v81b → 8.12, v89 → 8.9, v90 → 9.0
+function backupRank(k) {
+  if (k === 'levshub_backup_2026-10-21') return 0;
+  const m = /^levshub_backup_v(\d+)([a-z]?)$/.exec(k || '');
+  if (!m) return null;
+  const n = m[1].length === 1 ? +m[1] : +(m[1][0] + '.' + m[1].slice(1));
+  return n + (m[2] ? (m[2].charCodeAt(0) - 96) / 100 : 0);
+}
+// Оставить keep самых новых полных копий; копии при конфликтах — старше maxDays дней (null — все)
+function pruneBackups(keep, conflictMaxDays) {
+  const full = [], conf = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (/^levshub_backup_conflict_/.test(k)) conf.push(k);
+    else { const r = backupRank(k); if (r !== null) full.push([k, r]); }
+  }
+  full.sort((a, b) => b[1] - a[1]);
+  full.slice(keep).forEach(x => localStorage.removeItem(x[0]));
+  const cut = conflictMaxDays === null ? null : new Date(Date.now() - conflictMaxDays * 864e5).toISOString().slice(0, 10);
+  conf.forEach(k => {
+    const d = (/^levshub_backup_conflict_(\d{4}-\d{2}-\d{2})_/.exec(k) || [])[1];
+    if (cut === null || !d || d < cut) localStorage.removeItem(k);
+  });
+}
+function storageV90() {
+  try {
+    if (!LS.getRaw('levshub_mig_v90')) {
+      // один раз: все копии при конфликтах, полных — две последние
+      pruneBackups(2, null);
+      // копии v8.6 (08.12) и программы v8.6 (11.12) на телефоне не записались из-за места; данных эти обновления
+      // не меняли, а перед переносом 11.12 будет свежая копия (levshub_backup_v88) — отдельно их не догоняем
+      ['levshub_mig_v86', 'levshub_mig_v87'].forEach(k => { if (localStorage.getItem(k) === null) localStorage.setItem(k, todayISO()); });
+      localStorage.setItem('levshub_mig_v90', todayISO());
+    } else {
+      // дальше: полных копий не больше двух перед новой (вместе с новой — не больше трёх), конфликтные — 30 дней
+      pruneBackups(2, 30);
+    }
+  } catch (e) {
+    console.error('[levshub] v8.7.2: место не освобождено', e);
+  }
+}
 
 function todayISO() {
   const d = new Date();
@@ -8145,6 +8215,9 @@ function applyKvRows(rows, st) {
     const k = r.key;
     if (!st.kvPull || r.updated_at > st.kvPull) st.kvPull = r.updated_at;
     if (!k || k.indexOf('levshub_') !== 0 || KV_SKIP.test(k) || r.value === null) return;
+    // v8.7.2: копии (полные и при конфликтах) из облака не скачиваем — они там лежат как запасные, а память телефона
+    // мала (5 МБ); отсюда же и копии копий при конфликтах больше не появляются
+    if (/^levshub_backup_/.test(k)) return;
     const v = localStorage.getItem(k), known = st.kv[k];
     if (v === r.value) { st.kv[k] = { h: strHash(v), t: r.t }; return; }
     // отметки разовых переносов: годится любая версия, свою не трогаем
@@ -8439,10 +8512,11 @@ function initCloud() {
 // данные придут из облака уже в новом виде. Ставим отметки, чтобы переносы не наплодили пустых записей.
 const FRESH_DEVICE = ['levshub_workout', 'levshub_workout_A', 'levshub_workout_B', LOG_KEY].every(k => localStorage.getItem(k) === null);
 if (FRESH_DEVICE) {
-  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86', 'levshub_mig_v87', 'levshub_mig_v88', 'levshub_mig_v89'].forEach(k => {
+  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86', 'levshub_mig_v87', 'levshub_mig_v88', 'levshub_mig_v89', 'levshub_mig_v90'].forEach(k => {
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, todayISO()); } catch (e) {}
   });
 } else {
+  storageV90(); // v8.7.2: место в памяти — старые копии убираются (полных — не больше 2–3), до всех копий и переносов
   migrateWorkoutData(); // one-time migration from levshub_workout_A/B → levshub_workout
   migrateLowRowSingleArm(); // разовый перевод тяги на одну руку; подходы двумя руками → history
   migrateWorkoutToSets(); // one-time migration {w,r} → sets[0]; старые записи сохраняются
