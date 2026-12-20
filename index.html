@@ -1371,7 +1371,7 @@
   /* v8.11: разный вес лев / прав — «39 / 45» мельче, чтобы влезало на 375 px (поле только для чтения — клавиатура
      своя, поэтому iOS его не приближает); крупно значение видно в цифровой клавиатуре */
   .sg-in.split { font-size: 13px; letter-spacing: -0.2px; padding: 0 2px; }
-  /* v8.11: подход только левой (пек-дек с 21.12.2026: левой 3, правой 2) — правой ячейки нет */
+  /* v8.11: подход только левой (пек-дек с 20.12.2026: левой 3, правой 2) — правой ячейки нет */
   .sg-gap { display: block; }
   /* предзаполненный вес (зеркалит подход 1) — приглушён, пока его не правили */
   .sg-in[data-auto="1"] { color: var(--muted-2); }
@@ -2514,7 +2514,7 @@ const HINT_ROPE_CRUNCH = 'Таз над коленями, на пятки не �
 // Порядок дней до 11.12.2026 — в ORDER_BEFORE_V86 (по нему считается «другой порядок» в старых днях).
 const trainingA = [
   // С 24.11.2026 (v8.1): наклонный жим — новая карточка; жим от груди — в архиве со всей историей.
-  // С 21.12.2026 (v8.11): 4 подхода (было 3) — у наклонного жима, сведения и рычажной тяги; дни до 21.12 — по SETS_BEFORE_V811
+  // С 20.12.2026 (v8.11): 4 подхода (было 3) — у наклонного жима, сведения и рычажной тяги; дни до 20.12 — по SETS_BEFORE_V811
   { id: 'incline_chest_press', num: 1, name: 'наклонный жим', sub: 'Incline Chest Press', sets: '4×5-9', rest: 180, restInfo: RI_HEAVY, work: { chest: 1, front_delts: 0.5, triceps: 0.5 }, url: '' },
   { id: 'cable_lateral_raise', num: 2, name: 'махи в стороны на блоке одной рукой', sub: 'Single-Arm Cable Lateral Raise', sets: '3+3×6-10', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'Все подходы на 8.05 кг. До 10 повторов на слабой стороне → 9 кг', work: { mid_delts: 1 }, url: '' },
   { id: 'shoulder_press', num: 3, name: 'жим плеч', sub: 'Shoulder Press', sets: '3×5-9', rest: 180, restInfo: RI_HEAVY, work: { front_delts: 1, mid_delts: 0.5, triceps: 0.5 }, url: 'https://youtube.com/shorts/lC9uiTqYH84?is=_g4ItfNvBMRiUnXt' },
@@ -2540,7 +2540,7 @@ const trainingB = [
   // прежний обратный пек-дек (двумя руками) — в архиве со всей историей, рекордами и заметками.
   // С 17.12.2026 (v8.10): лицом к подушке — та же карточка и тот же id; записи до 16.12.2026 — «архив · боком» (ARCH_SPLIT)
   // С 18.12.2026 (v8.11): полубоком — записи 17.12.2026 — «архив · лицом к подушке» (ARCH_SPLIT).
-  // С 21.12.2026: левой 3 подхода, правой 2 (rightSets) — 3-я строка только левая; в объём — 2; дни до 21.12 — 2+2 (SETS_BEFORE_V811)
+  // С 20.12.2026: левой 3 подхода, правой 2 (rightSets) — 3-я строка только левая; в объём — 2; дни до 20.12 — 2+2 (SETS_BEFORE_V811)
   { id: 'reverse_pec_deck_single', num: 3, name: 'обратный пек-дек одной рукой', sub: 'Single-Arm Reverse Pec Deck', sets: '3 лев + 2 прав × 6-10', rightSets: 2, rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'Полубоком к подушке. Ручка в самой передней точке. Свободной рукой держись за раму. Левая первой: левой 3 подхода, правой 2. Перед рабочими — разминка (левое плечо). Боль больше 3/10 — стоп.', work: { rear_delts: 1 }, url: '' },
   { id: 'incline_db_curl', num: 4, name: 'наклонный подъём гантелей', sub: 'Incline DB Curl', sets: '2×5-9', rest: 120, restInfo: RI_ISO, hint: '20 кг до 8 повторов → потом 22', work: { biceps: 1 }, url: 'https://youtube.com/shorts/uCUaRFlA9vE?si=_q-PSgOpB3iQviPn' },
   // С 17.12.2026 (v8.10) пресс — скручивания на блоке на коленях; скручивания на наклонной скамье — в архиве со всей историей.
@@ -2553,7 +2553,7 @@ const trainingB = [
   { id: 'reverse_cable_curl', num: 8, name: 'обратный подъём на блоке', sub: 'Reverse Cable Curl', sets: '3×6-10', rest: 120, restInfo: RI_ISO, work: { forearms: 1, biceps: 0.5 }, url: 'https://www.youtube.com/shorts/KY_c3LkPZa8?feature=share' },
   // С 24.11.2026 (v8.1). С 18.12.2026 (v8.11) техника исправлена — записи до 17.12.2026 — архив (ARCH_SPLIT)
   { id: 'shrugs', num: 9, name: 'шраги', sub: 'Shrugs · гантели или Смит', sets: '3×6-10', rest: 120, restInfo: RI_ISO, hint: 'Руки прямые всё время, локти не сгибать. Внизу плечи опущены до конца — полное растяжение. Вверху к ушам + пауза 1 сек, без вращения. Конец подхода — первый повтор, не дошедший до верха.', work: { traps: 1 }, url: '' }
-  // С 21.12.2026 (v8.11): наклоны шеи в стороны — в архиве со всей историей (дни 01.12–20.12 — по ORDER_V810 и раньше)
+  // С 20.12.2026 (v8.11): наклоны шеи в стороны — в архиве со всей историей (дни 01.12–19.12 — по ORDER_V810 и раньше)
 ];
 const trainingC = [
   // С 24.11.2026 (v8.1): жим ногами — в архиве со всей историей
@@ -2572,7 +2572,7 @@ const trainingC = [
   { id: 'hip_abduction', num: 8, name: 'абдуктор (разведение ног)', sub: 'Hip Abduction', sets: '2×6-10', rest: 120, restInfo: RI_ISO, work: { glute_med: 1 }, url: '' },
   // Разгибание ног в конце (финиш) — отдельная карточка: свои рекорды и «с прошлого раза», с leg_extension не смешиваются
   { id: 'leg_extension_finisher', num: 9, name: 'разгибание ног · финиш', sub: 'Leg Extension · finisher', sets: '3+3×6-10', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'На одну ногу (потолок стека на двух). Отдельная карточка со своими рекордами — с первым разгибанием цифры не смешивать.', work: { quads: 1 }, url: 'https://youtube.com/shorts/P7tyoHwFRR4?is=w8Hu9xkMlNYdCXkF' },
-  // С 21.12.2026 (v8.11): хак-присед (проба с 17.12.2026) — в архиве со всей историей
+  // С 20.12.2026 (v8.11): хак-присед (проба с 17.12.2026) — в архиве со всей историей
   // Скручивания в Legs (без кофеина) — отдельная карточка со своими рекордами (с pull не смешиваются).
   // С 17.12.2026 (v8.10): на блоке на коленях; скручивания на наклонной скамье · legs — в архиве
   { id: 'rope_crunch_legs', num: 10, name: 'скручивания на блоке на коленях · legs', sub: 'Kneeling Cable Crunch', sets: '3×6-12', rest: 60, restInfo: RI_ABS, hint: HINT_ROPE_CRUNCH, work: { abs: 1 }, url: '' }
@@ -2609,17 +2609,17 @@ const ORDER_V87 = {
 };
 // v8.10: если в такой день уже записаны новые скручивания — они стоят на месте прежних
 const V810_REPLACED = { decline_crunch: 'rope_crunch_pull', decline_crunch_legs: 'rope_crunch_legs' };
-// Порядок программы v8.10 (17.12–20.12.2026) — для этих дней после v8.11 (21.12.2026): наклоны шеи в стороны и
+// Порядок программы v8.10 (17.12–19.12.2026) — для этих дней после v8.11 (20.12.2026): наклоны шеи в стороны и
 // хак-присед ушли в архив, но в эти дни стоят на своих местах (без «другого порядка» и «не сделано»)
-const V811_FROM = '2026-12-21';
+const V811_FROM = '2026-12-20';
 const ORDER_V810 = {
   B: ['lever_pulldown', 'low_row', 'reverse_pec_deck_single', 'incline_db_curl', 'rope_crunch_pull', 'preacher_curl', 'wrist_curl_db',
       'reverse_cable_curl', 'shrugs', 'neck_lateral_flexion'],
   C: ['seated_leg_curl', 'leg_extension', 'hip_thrust', 'cable_lateral_raise_legs', 'hip_adduction', 'prone_leg_curl', 'calf_raise',
       'hip_abduction', 'leg_extension_finisher', 'hack_squat', 'rope_crunch_legs']
 };
-// v8.11 (с 21.12.2026): число подходов меняется с даты — дни до 21.12 показываются и считаются по прежней схеме
-// (лишней пустой строки и «не сделано» в старых днях нет). У пек-дека с 21.12 — левой 3, правой 2 (rightSets).
+// v8.11 (с 20.12.2026): число подходов меняется с даты — дни до 20.12 показываются и считаются по прежней схеме
+// (лишней пустой строки и «не сделано» в старых днях нет). У пек-дека с 20.12 — левой 3, правой 2 (rightSets).
 const SETS_BEFORE_V811 = {
   incline_chest_press: '3×5-9', pec_fly: '3×5-9', lever_pulldown: '3×5-9', reverse_pec_deck_single: '2+2×6-10'
 };
@@ -2672,7 +2672,7 @@ function getProgram(day) {
 
 // ----- Объём в неделю: строки таблицы -----
 // Числа считаются из программы (поле work у упражнений: 1 — основная мышца,
-// 0.5 — помогает), «было» — объём программы v8.10 (17.12–20.12.2026) для сравнения.
+// 0.5 — помогает), «было» — объём программы v8.10 (17.12–19.12.2026) для сравнения.
 const MUSCLE_ROWS = [
   { label: 'Грудь · передние дельты · трицепс', muscles: ['chest', 'front_delts', 'triceps'], was: '12 · 9 · 16' },
   { label: 'Средние дельты', muscles: ['mid_delts'], was: '17' },
@@ -2712,7 +2712,7 @@ const ARCHIVE = [
   // 17.12.2026 (v8.10): пресс → скручивания на блоке на коленях (rope_crunch_pull / rope_crunch_legs); история и рекорды — здесь
   { id: 'decline_crunch', name: 'скручивания на наклонной скамье с весом', sub: 'Decline Weighted Crunch', sets: '3×6-12', tech: TECH_DECLINE_CRUNCH, url: '' },
   { id: 'decline_crunch_legs', name: 'скручивания на наклонной скамье с весом · legs', sub: 'Decline Weighted Crunch', sets: '3×6-12', tech: TECH_DECLINE_CRUNCH, url: '' },
-  // 21.12.2026 (v8.11): наклоны шеи в стороны и хак-присед убраны из дней B и C; история, рекорды и заметки — здесь
+  // 20.12.2026 (v8.11): наклоны шеи в стороны и хак-присед убраны из дней B и C; история, рекорды и заметки — здесь
   { id: 'neck_lateral_flexion', name: 'наклоны шеи в стороны', sub: 'Neck Lateral Flexion', sets: '3+3×8-12', tech: TECH_NECK_LATERAL, url: '' },
   { id: 'hack_squat', name: 'хак-присед · проба', sub: 'Hack Squat', sets: '2×5-9', url: '' }
 ];
@@ -2984,7 +2984,7 @@ function numOrNull(v) {
 }
 
 // Сколько подходов у упражнения по схеме (3×…, 4×…, 3+3, 4+4); архивные — 3.
-// v8.11: по схеме на дату (date не задана — сегодня): дни до 21.12.2026 — по прежней (SETS_BEFORE_V811)
+// v8.11: по схеме на дату (date не задана — сегодня): дни до 20.12.2026 — по прежней (SETS_BEFORE_V811)
 function setsCountFor(id, date) {
   const ex = findExById(id);
   return ex ? exSetsCount(ex, date) : SETS_PER_EX;
@@ -3009,7 +3009,7 @@ function saveExSets(id, sets) {
 
 // ----- v8.11 (20.12.2026): разный вес лев / прав у упражнений одной рукой -----
 // Подход: { w, rl, rr } + необязательное wr — вес правой. Нет wr → правая = w (старые записи не переписываются).
-// Подход только левой (пек-дек с 21.12.2026: 3-я строка) — { w, rl } без поля rr.
+// Подход только левой (пек-дек с 20.12.2026: 3-я строка) — { w, rl } без поля rr.
 function hasSplitW(set) {
   return !!set && set.wr !== undefined && set.wr !== null && set.wr !== '' && String(set.wr) !== String(set.w);
 }
@@ -3254,7 +3254,7 @@ function buildSetsBlock(ex, date) {
     (auto ? ' data-auto="1"' : '') + ` value="${val === null || val === undefined ? '' : val}" placeholder="${escHtml(ph(i, f))}"` +
     ` aria-label="подход ${i + 1} · ${f === 'w' ? 'кг' : f === 'rl' ? 'левая' : f === 'rr' ? 'правая' : 'повторы'}">`;
   let rows = '';
-  // v8.11: схема на дату карточки (дни до 21.12.2026 — по прежней); у 3 лев + 2 прав строки сверх правой — только левая
+  // v8.11: схема на дату карточки (дни до 20.12.2026 — по прежней); у 3 лев + 2 прав строки сверх правой — только левая
   const count = exSetsCount(ex, date);
   const countR = uni ? exSetsCount(ex, date, 'R') : count;
   for (let i = 0; i < count; i++) {
@@ -3345,7 +3345,7 @@ function commitSets(card) {
       const mine = own.w !== null || own.wr !== null;
       const w = mine ? own.w : (i > 0 ? firstW : null);
       const wr = mine ? own.wr : (i > 0 ? firstWr : null);
-      const lonly = !el('rr'); // подход только левой (пек-дек с 21.12.2026) — без поля rr
+      const lonly = !el('rr'); // подход только левой (пек-дек с 20.12.2026) — без поля rr
       const rl = val('rl'), rr = lonly ? null : val('rr');
       const has = rl !== null || rr !== null;
       const mk = () => {
@@ -3487,7 +3487,7 @@ function bindWarmInput(card, inp) {
 const WARM_PCT = 0.75, WARM_REPS = 5;
 // с 11.12.2026 обратный пек-дек в эксперименте — одной рукой (новая карточка)
 const WARM_EXPERIMENT = ['reverse_pec_deck_single', 'low_row', 'preacher_curl'];
-const EXP_LEGEND = '- Эксперимент с разминкой (~75% × 5) с 08.12.2026: обратный пек-дек (с 11.12.2026 — одной рукой, новая точка отсчёта; с 17.12.2026 — лицом к подушке, новая точка отсчёта; с 18.12.2026 — полубоком, новая точка отсчёта; с 21.12.2026 — левой +1 подход), тяга одной рукой, Скотт — сравнить, реже ли пометка «1-й подход, похоже, не до отказа».';
+const EXP_LEGEND = '- Эксперимент с разминкой (~75% × 5) с 08.12.2026: обратный пек-дек (с 11.12.2026 — одной рукой, новая точка отсчёта; с 17.12.2026 — лицом к подушке, новая точка отсчёта; с 18.12.2026 — полубоком, новая точка отсчёта; с 20.12.2026 — левой +1 подход), тяга одной рукой, Скотт — сравнить, реже ли пометка «1-й подход, похоже, не до отказа».';
 function isDumbbellEx(ex) { return !!ex && /гантел|\bDB\b/i.test(ex.name + ' ' + (ex.sub || '')); }
 // Рабочий вес: 1-й подход в карточке; поле пустое — 1-й подход прошлой тренировки
 function warmBase(card) {
@@ -4879,7 +4879,7 @@ function hideUndo() {
 
 // ----- Dual-badge sets (unilateral: true — левая/правая сторона считаются отдельно) -----
 // Each side keeps its own independent count in the session under setsDoneL / setsDoneR.
-// v8.11: у каждой стороны своё число подходов (пек-дек с 21.12.2026: левой 3, правой 2)
+// v8.11: у каждой стороны своё число подходов (пек-дек с 20.12.2026: левой 3, правой 2)
 function isExComplete(ex) {
   const total = exSetsCount(ex);
   const sess = getExSession(ex.id);
@@ -5546,7 +5546,7 @@ function buildProgramExport() {
     'Основное упражнение = 1 подход, помогающее = ½; 3+3 = 3, 2+2 = 2. Каждый день по расписанию стоит в неделе дважды.\n\n' +
     volumeRows().map(r => '- ' + r.label + ': ' + r.nums + ' (' + r.dayText +
       (r.rest ? ', отдых ' + r.rest : '') + (r.was ? '; было: ' + r.was : '') + ')').join('\n');
-  return "LEV'SHUB — программа v8.11 (с 21.12.2026): A · PUSH, B · PULL, C · LEGS\nВыгрузка: " + date +
+  return "LEV'SHUB — программа v8.11 (с 20.12.2026): A · PUSH, B · PULL, C · LEGS\nВыгрузка: " + date +
     '\nРасписание: ' + sched + '\n\n' + legend.join('\n') + '\n\n' + body + '\n\n' + vol + '\n\n' + buildMeasureSection(false) + '\n';
 }
 
@@ -6068,8 +6068,8 @@ function dayExport(date, orderLabel, withNotes) {
   TRAINING_DAYS.forEach(d => { dayIds[d] = programOrderFor(d, date, itemIds); });
   // порядок строк — как был в выгрузке до v8.7: по программе v8.6 (A, B, C), где ушедшие в архив тяга верхнего
   // блока и запястья стоят на своих прежних местах; с 12.12.2026 — по текущей программе; остальное — после
-  // 12.12–16.12.2026 — по программе v8.7 (скручивания на скамье на своих местах); 17.12–20.12.2026 — по программе
-  // v8.10 (наклоны шеи и хак-присед на своих местах, ORDER_V810); с 21.12.2026 — по текущей
+  // 12.12–16.12.2026 — по программе v8.7 (скручивания на скамье на своих местах); 17.12–19.12.2026 — по программе
+  // v8.10 (наклоны шеи и хак-присед на своих местах, ORDER_V810); с 20.12.2026 — по текущей
   const histAll = date < V87_FROM
     ? [].concat(...TRAINING_DAYS.map(d => programOrderFor(d, V86_FROM, itemIds)))
     : date < V811_FROM
@@ -7387,7 +7387,7 @@ function migrateV93() {
     try { localStorage.setItem('levshub_mig_v93', todayISO()); } catch (e) { storageWriteFailed('levshub_mig_v93', e); }
   }
 }
-// ----- v8.11 (20.12.2026): программа с 21.12.2026 — копия данных и настройка шрагов -----
+// ----- v8.11 (20.12.2026): программа с 20.12.2026 — копия данных и настройка шрагов -----
 // Программа меняется в коде: +1 подход, пек-дек 3 лев + 2 прав, наклоны шеи и хак-присед — в архив, разный вес лев/прав (wr),
 // «архив по дате» у шрагов, тяги одной рукой и пек-дека (ARCH_SPLIT). Журнал, рекорды, заметки, памятки, замеры и сон
 // не трогаются. В данных меняется только текущая настройка шрагов (levshub_setup) — если там прежний текст по умолчанию
@@ -9246,7 +9246,7 @@ if (FRESH_DEVICE) {
   backupV91(); // v8.8 (12.12): копия данных перед дашбордом на главной (данные не меняются)
   backupV92(); // v8.9 (12.12): копия данных — на главной только объём, приближение мышцы (данные не меняются)
   migrateV93(); // v8.10 (16.12): копия данных; настройка пек-дека, шрагов и новых карточек (программа B и C с 17.12)
-  migrateV94(); // v8.11 (20.12): копия данных; настройка шрагов по умолчанию (программа с 21.12)
+  migrateV94(); // v8.11 (20.12): копия данных; настройка шрагов по умолчанию (программа с 20.12)
 }
 runSplash();
 const initialPreset = loadTimerPreset();
