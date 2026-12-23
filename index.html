@@ -2314,7 +2314,7 @@
   <div class="memo-card" role="dialog" aria-modal="true" aria-labelledby="memoTitle">
     <button type="button" class="memo-x" id="memoClose" aria-label="закрыть"><i class="ti ti-x"></i></button>
     <div class="memo-tabs" id="memoTabs" role="tablist">
-      <button type="button" data-memo="r1612" role="tab">Разбор 20.12</button>
+      <button type="button" data-memo="r1612" role="tab">Разбор 22.12</button>
       <button type="button" data-memo="review" role="tab">Разбор 29.11</button>
       <button type="button" data-memo="weight" role="tab">Вес первым</button>
       <button type="button" data-memo="old" role="tab">Старая</button>
@@ -2519,7 +2519,9 @@ const trainingA = [
   { id: 'cable_lateral_raise', num: 2, name: 'махи в стороны на блоке одной рукой', sub: 'Single-Arm Cable Lateral Raise', sets: '3+3×6-10', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'Все подходы на 8.05 кг. До 10 повторов на слабой стороне → 9 кг', work: { mid_delts: 1 }, url: '' },
   { id: 'shoulder_press', num: 3, name: 'жим плеч', sub: 'Shoulder Press', sets: '3×5-9', rest: 180, restInfo: RI_HEAVY, work: { front_delts: 1, mid_delts: 0.5, triceps: 0.5 }, url: 'https://youtube.com/shorts/lC9uiTqYH84?is=_g4ItfNvBMRiUnXt' },
   { id: 'pec_fly', num: 4, name: 'сведение рук', sub: 'Pectoral', sets: '4×5-9', rest: 120, restInfo: RI_ISO, hint: 'по одной руке заканчивать', work: { chest: 1 }, url: 'https://youtube.com/shorts/tByJiJj9n0U?is=U_ARILKFH2tixe2S' },
-  { id: 'delts_machine', num: 5, name: 'дельты в тренажёре', sub: 'Delts Machine', sets: '2×5-9', rest: 120, restInfo: RI_ISO, hint: 'считаю только чистые повторы — руки до уровня плеч, без рывка', work: { mid_delts: 1 }, url: 'https://youtube.com/shorts/78hk4Fy_kDA?is=unzsenWO7tAKGqns' },
+  // С 23.12.2026 (v8.12): дельты в тренажёре одной рукой — новая карточка (новая точка отсчёта);
+  // прежняя (двумя руками, delts_machine) — в архиве со всей историей и рекордами
+  { id: 'delts_machine_single', num: 5, name: 'дельты в тренажёре одной рукой', sub: 'Single-Arm Delts Machine', sets: '2+2×5-9', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'Начни с 25–30 кг. Левая первой. Корпус ровно, не наклоняться. Только чистые повторы, рука до уровня плеча', work: { mid_delts: 1 }, url: 'https://youtube.com/shorts/78hk4Fy_kDA?is=unzsenWO7tAKGqns' },
   { id: 'triceps_pushdown', num: 6, name: 'трицепс на блоке', sub: 'Triceps Pushdown', sets: '2×5-9', rest: 120, restInfo: RI_ISO, hint: 'локти неподвижно у корпуса, блок на уровне головы, V-образный гриф', work: { triceps: 1 }, url: 'https://youtube.com/shorts/NMY70SP-OHY?si=4jPio5STfDrrKV8_' },
   { id: 'overhead_cable_extension', num: 7, name: 'разгибание из-за головы на блоке', sub: 'Overhead Cable Extension', sets: '3×5-9', rest: 120, restInfo: RI_ISO, hint: 'Отказ — внизу, в растянутой точке, в самом начале подъёма. Середина кажется лёгкой — это нормально для этого упражнения.', tech: TECH_OVERHEAD_EXT, work: { triceps: 1 }, url: 'https://www.youtube.com/shorts/0IM1J_GmQ34?feature=share' },
   // Икры в Push (с кофеином) — отдельная карточка со своей историей; икры в Legs — calf_raise
@@ -2532,10 +2534,9 @@ const trainingB = [
   // С 12.12.2026 (v8.7): тяга сверху в рычажном тренажёре — отдельная карточка (вес с блоком не сравнивается);
   // тяга верхнего блока — в архиве со всей историей
   { id: 'lever_pulldown', num: 1, name: 'тяга сверху в рычажном тренажёре', sub: 'Lever Pulldown · Technogym, блины', sets: '4×5-9', rest: 180, restInfo: RI_HEAVY, hint: 'Рычажный тренажёр с блинами — вес не сравнивать с тягой верхнего блока. Вес = сумма блинов на обеих сторонах.', work: { back: 1, rear_delts: 0.5, biceps: 0.5 }, url: '' },
-  // С 25.11.2026 снова одной рукой (тот же id low_row — вся прежняя история и рекорды на месте);
-  // двумя руками стек тяжелее веса тела — карточка «двумя руками» в архиве со всей историей.
-  // С 11.12.2026: отдых 1.5 мин после пары (было 2), между сторонами — до 30 сек
-  { id: 'low_row', num: 2, name: 'горизонтальная тяга одной рукой', sub: 'Single-Arm Low Row', sets: '3+3×5-9', rest: 90, restSwitch: 30, restInfo: RI_ROW, unilateral: true, tech: TECH_LOW_ROW, work: { back: 1, rear_delts: 0.5, biceps: 0.5 }, url: 'https://www.youtube.com/shorts/bLVeOunB-c0?feature=share' },
+  // С 23.12.2026 (v8.12): рычажный тренажёр Technogym Row одной рукой — новая карточка, вес на ОДНУ руку;
+  // горизонтальная тяга на блоке одной рукой (low_row) — в архиве со всей историей
+  { id: 'plate_row_single', num: 2, name: 'тяга Technogym Row одной рукой', sub: 'Single-Arm Plate-Loaded Row', sets: '3+3×5-9', rest: 90, restSwitch: 30, restInfo: RI_ROW, unilateral: true, hint: 'Вес — на ОДНУ руку. Грудь на упоре, хват как можно выше, локоть вдоль тела к заднему карману. 21.12 проба: 55 кг × 5.5 / 8.5 / 6.5', work: { back: 1, rear_delts: 0.5, biceps: 0.5 }, url: '' },
   // С 11.12.2026: обратный пек-дек одной рукой — новая карточка (новая точка отсчёта);
   // прежний обратный пек-дек (двумя руками) — в архиве со всей историей, рекордами и заметками.
   // С 17.12.2026 (v8.10): лицом к подушке — та же карточка и тот же id; записи до 16.12.2026 — «архив · боком» (ARCH_SPLIT)
@@ -2545,7 +2546,7 @@ const trainingB = [
   { id: 'incline_db_curl', num: 4, name: 'наклонный подъём гантелей', sub: 'Incline DB Curl', sets: '2×5-9', rest: 120, restInfo: RI_ISO, hint: '20 кг до 8 повторов → потом 22', work: { biceps: 1 }, url: 'https://youtube.com/shorts/uCUaRFlA9vE?si=_q-PSgOpB3iQviPn' },
   // С 17.12.2026 (v8.10) пресс — скручивания на блоке на коленях; скручивания на наклонной скамье — в архиве со всей историей.
   // Новый id (rope_crunch_*): старый kneeling_cable_crunch (13.09.2026) — другое упражнение, с ним не смешиваем
-  { id: 'rope_crunch_pull', num: 5, name: 'скручивания на блоке на коленях · pull', sub: 'Kneeling Cable Crunch', sets: '3×6-12', rest: 60, restInfo: RI_ABS, hint: HINT_ROPE_CRUNCH, work: { abs: 1 }, url: '' },
+  { id: 'rope_crunch_pull', num: 5, name: 'скручивания на блоке на коленях · pull', sub: 'Kneeling Cable Crunch', sets: '4×6-12', rest: 60, restInfo: RI_ABS, hint: HINT_ROPE_CRUNCH, work: { abs: 1 }, url: '' },
   // С 21.10.2026: бицепс — сначала наклонные, потом Скотт (сгибание рук в тренажёре → архив)
   { id: 'preacher_curl', num: 6, name: 'подъём на скамье Скотта', sub: 'Preacher Curl · гантели или EZ-гриф', sets: '2×5-9', rest: 120, restInfo: RI_ISO, hint: 'Полная амплитуда, внизу не бросать руку, негатив под контролем', work: { biceps: 1 }, url: 'https://www.youtube.com/shorts/ExDxpOgCM-w?feature=share' },
   // С 12.12.2026 (v8.7): гриф 45 кг — потолок, запястья с гантелью одной рукой; прежняя карточка — в архиве
@@ -2557,7 +2558,8 @@ const trainingB = [
 ];
 const trainingC = [
   // С 24.11.2026 (v8.1): жим ногами — в архиве со всей историей
-  { id: 'seated_leg_curl', num: 1, name: 'сгибание ног сидя', sub: 'Seated Leg Curl', sets: '3×5-9', rest: 120, restInfo: RI_ISO, tech: TECH_SEATED_LEG_CURL, work: { hamstrings: 1 }, url: 'https://www.youtube.com/shorts/xdbEG3xGLI8?feature=share' },
+  // С 23.12.2026 (v8.12): сгибание сидя 4 (было 3), лёжа 2 (было 3), пресс в B и C по 4 (было 3); дни до 23.12 — по SETS_BEFORE_V812
+  { id: 'seated_leg_curl', num: 1, name: 'сгибание ног сидя', sub: 'Seated Leg Curl', sets: '4×5-9', rest: 120, restInfo: RI_ISO, tech: TECH_SEATED_LEG_CURL, work: { hamstrings: 1 }, url: 'https://www.youtube.com/shorts/xdbEG3xGLI8?feature=share' },
   // С 11.12.2026: отдых 1.5 мин после пары (было 2)
   { id: 'leg_extension', num: 2, name: 'разгибание ног', sub: 'Leg Extension', sets: '3+3×6-10', rest: 90, restSwitch: 0, restInfo: RI_LEG_EXT, unilateral: true, work: { quads: 1 }, url: 'https://youtube.com/shorts/P7tyoHwFRR4?is=w8Hu9xkMlNYdCXkF' },
   // С 03.11.2026: ягодичный мост — после разгибания ног, перед аддуктором
@@ -2567,7 +2569,7 @@ const trainingC = [
   { id: 'hip_adduction', num: 5, name: 'аддуктор (сведение ног)', sub: 'Hip Adduction', sets: '2×6-10', rest: 120, restInfo: RI_ISO, work: { adductors: 1 }, url: '' },
   // Вернулось из архива 07.10.2026 (тот же id): прежний рекорд перенесён в history
   // этой же записи как «архив» (migrateProneCurlV61), текущий рекорд начинается с нуля.
-  { id: 'prone_leg_curl', num: 6, name: 'сгибание ног лёжа', sub: 'Prone Leg Curl', sets: '3×5-9', rest: 120, restInfo: RI_ISO, work: { hamstrings: 1 }, url: 'https://youtube.com/shorts/FMCq0hT3KRU?si=cbbo1yN9xsXNqdqe' },
+  { id: 'prone_leg_curl', num: 6, name: 'сгибание ног лёжа', sub: 'Prone Leg Curl', sets: '2×5-9', rest: 120, restInfo: RI_ISO, work: { hamstrings: 1 }, url: 'https://youtube.com/shorts/FMCq0hT3KRU?si=cbbo1yN9xsXNqdqe' },
   { id: 'calf_raise', num: 7, name: 'подъёмы на икры', sub: 'Calf Raise', sets: '3+3×6-10', rest: 60, restSwitch: 0, restInfo: RI_UNI, unilateral: true, hint: 'паузы 2 сек внизу, 1 сек вверху', work: { calves: 1 }, url: 'https://www.youtube.com/shorts/4rfJPBk2yuM?feature=share' },
   { id: 'hip_abduction', num: 8, name: 'абдуктор (разведение ног)', sub: 'Hip Abduction', sets: '2×6-10', rest: 120, restInfo: RI_ISO, work: { glute_med: 1 }, url: '' },
   // Разгибание ног в конце (финиш) — отдельная карточка: свои рекорды и «с прошлого раза», с leg_extension не смешиваются
@@ -2575,7 +2577,7 @@ const trainingC = [
   // С 20.12.2026 (v8.11): хак-присед (проба с 17.12.2026) — в архиве со всей историей
   // Скручивания в Legs (без кофеина) — отдельная карточка со своими рекордами (с pull не смешиваются).
   // С 17.12.2026 (v8.10): на блоке на коленях; скручивания на наклонной скамье · legs — в архиве
-  { id: 'rope_crunch_legs', num: 10, name: 'скручивания на блоке на коленях · legs', sub: 'Kneeling Cable Crunch', sets: '3×6-12', rest: 60, restInfo: RI_ABS, hint: HINT_ROPE_CRUNCH, work: { abs: 1 }, url: '' }
+  { id: 'rope_crunch_legs', num: 10, name: 'скручивания на блоке на коленях · legs', sub: 'Kneeling Cable Crunch', sets: '4×6-12', rest: 60, restInfo: RI_ABS, hint: HINT_ROPE_CRUNCH, work: { abs: 1 }, url: '' }
 ];
 // Порядок дней до 11.12.2026 — для «другого порядка» в старых днях (пометки в истории не меняются)
 const V86_FROM = '2026-12-11';
@@ -2623,11 +2625,28 @@ const ORDER_V810 = {
 const SETS_BEFORE_V811 = {
   incline_chest_press: '3×5-9', pec_fly: '3×5-9', lever_pulldown: '3×5-9', reverse_pec_deck_single: '2+2×6-10'
 };
-// Схема упражнения на дату (date не задана — сегодня)
+// Порядок программы v8.11 (20.12–22.12.2026; день A — с 11.12.2026, его v8.7–v8.11 не меняли) — для этих дней после
+// v8.12 (23.12.2026): дельты в тренажёре и горизонтальная тяга одной рукой ушли в архив, но там стоят на своих местах
+const V812_FROM = '2026-12-23';
+const ORDER_V811 = {
+  A: ['incline_chest_press', 'cable_lateral_raise', 'shoulder_press', 'pec_fly', 'delts_machine', 'triceps_pushdown',
+      'overhead_cable_extension', 'calf_raise_push', 'neck_flexion', 'neck_extension'],
+  B: ['lever_pulldown', 'low_row', 'reverse_pec_deck_single', 'incline_db_curl', 'rope_crunch_pull', 'preacher_curl', 'wrist_curl_db',
+      'reverse_cable_curl', 'shrugs'],
+  C: ['seated_leg_curl', 'leg_extension', 'hip_thrust', 'cable_lateral_raise_legs', 'hip_adduction', 'prone_leg_curl', 'calf_raise',
+      'hip_abduction', 'leg_extension_finisher', 'rope_crunch_legs']
+};
+// v8.12 (с 23.12.2026): прежнее число подходов — для дней до 23.12 (как SETS_BEFORE_V811)
+const SETS_BEFORE_V812 = {
+  rope_crunch_pull: '3×6-12', rope_crunch_legs: '3×6-12', seated_leg_curl: '3×5-9', prone_leg_curl: '3×5-9'
+};
+// Схема упражнения на дату (date не задана — сегодня): от самой ранней границы к поздней, первая подошедшая
 function exSetsOn(ex, date) {
   if (!ex) return '';
   const d = date || todayISO();
-  return (SETS_BEFORE_V811[ex.id] && d < V811_FROM) ? SETS_BEFORE_V811[ex.id] : ex.sets;
+  if (d < V811_FROM && SETS_BEFORE_V811[ex.id]) return SETS_BEFORE_V811[ex.id];
+  if (d < V812_FROM && SETS_BEFORE_V812[ex.id]) return SETS_BEFORE_V812[ex.id];
+  return ex.sets;
 }
 // Подходов в этот день: всего строк (side не задан) или у одной стороны ('L' / 'R')
 function exSetsCount(ex, date, side) {
@@ -2654,6 +2673,7 @@ function programOrderFor(day, date, evIds) {
     return ORDER_V87[day].map(id => (V810_REPLACED[id] && has.has(V810_REPLACED[id]) && !has.has(id)) ? V810_REPLACED[id] : id);
   }
   if (date && date < V811_FROM && ORDER_V810[day]) return ORDER_V810[day];
+  if (date && date < V812_FROM && ORDER_V811[day]) return ORDER_V811[day];
   return getProgram(day).map(e => e.id);
 }
 
@@ -2672,19 +2692,19 @@ function getProgram(day) {
 
 // ----- Объём в неделю: строки таблицы -----
 // Числа считаются из программы (поле work у упражнений: 1 — основная мышца,
-// 0.5 — помогает), «было» — объём программы v8.10 (17.12–19.12.2026) для сравнения.
+// 0.5 — помогает), «было» — объём программы v8.11 (20.12–22.12.2026) для сравнения.
 const MUSCLE_ROWS = [
-  { label: 'Грудь · передние дельты · трицепс', muscles: ['chest', 'front_delts', 'triceps'], was: '12 · 9 · 16' },
+  { label: 'Грудь · передние дельты · трицепс', muscles: ['chest', 'front_delts', 'triceps'], was: '16 · 10 · 17' },
   { label: 'Средние дельты', muscles: ['mid_delts'], was: '17' },
-  { label: 'Спина · задние дельты', muscles: ['back', 'rear_delts'], was: '12 · 10' },
-  { label: 'Бицепс · предплечья', muscles: ['biceps', 'forearms'], was: '17 · 10' },
+  { label: 'Спина · задние дельты', muscles: ['back', 'rear_delts'], was: '14 · 11' },
+  { label: 'Бицепс · предплечья', muscles: ['biceps', 'forearms'], was: '18 · 10' },
   { label: 'Трапеции', muscles: ['traps'], was: '6' },
-  { label: 'Шея: сгибатели · разгибатели · в стороны (на сторону)', muscles: ['neck_flex', 'neck_ext', 'neck_lat'], was: '6 · 6 · 6' },
+  { label: 'Шея: сгибатели · разгибатели · в стороны (на сторону)', muscles: ['neck_flex', 'neck_ext', 'neck_lat'], was: '6 · 6 · 0' },
   { label: 'Пресс', muscles: ['abs'], was: '12' },
-  { label: 'Квадрицепс · бицепс бедра', muscles: ['quads', 'hamstrings'], was: '16 · 12' },
-  { label: 'Ягодичные', muscles: ['glutes'], was: '8' },
+  { label: 'Квадрицепс · бицепс бедра', muscles: ['quads', 'hamstrings'], was: '12 · 12' },
+  { label: 'Ягодичные', muscles: ['glutes'], was: '6' },
   { label: 'Икры', muscles: ['calves'], was: '12' },
-  { label: 'Приводящие · средняя ягодичная', muscles: ['adductors', 'glute_med'], was: '6 · 4' }
+  { label: 'Приводящие · средняя ягодичная', muscles: ['adductors', 'glute_med'], was: '4 · 4' }
 ];
 
 // ----- Архив -----
@@ -2714,7 +2734,11 @@ const ARCHIVE = [
   { id: 'decline_crunch_legs', name: 'скручивания на наклонной скамье с весом · legs', sub: 'Decline Weighted Crunch', sets: '3×6-12', tech: TECH_DECLINE_CRUNCH, url: '' },
   // 20.12.2026 (v8.11): наклоны шеи в стороны и хак-присед убраны из дней B и C; история, рекорды и заметки — здесь
   { id: 'neck_lateral_flexion', name: 'наклоны шеи в стороны', sub: 'Neck Lateral Flexion', sets: '3+3×8-12', tech: TECH_NECK_LATERAL, url: '' },
-  { id: 'hack_squat', name: 'хак-присед · проба', sub: 'Hack Squat', sets: '2×5-9', url: '' }
+  { id: 'hack_squat', name: 'хак-присед · проба', sub: 'Hack Squat', sets: '2×5-9', url: '' },
+  // 23.12.2026 (v8.12): дельты в тренажёре → одной рукой (delts_machine_single), тяга на блоке одной рукой →
+  // Technogym Row одной рукой (plate_row_single); история, рекорды и заметки — здесь
+  { id: 'delts_machine', name: 'дельты в тренажёре', sub: 'Delts Machine', sets: '2×5-9', url: 'https://youtube.com/shorts/78hk4Fy_kDA?is=unzsenWO7tAKGqns' },
+  { id: 'low_row', name: 'горизонтальная тяга одной рукой', sub: 'Single-Arm Low Row', sets: '3+3×5-9', tech: TECH_LOW_ROW, url: 'https://www.youtube.com/shorts/bLVeOunB-c0?feature=share' }
 ];
 
 // ----- Новая постановка в той же карточке (v8.10, 17.12.2026) -----
@@ -2946,10 +2970,13 @@ function setTrainingView(v) {
 // ----- Workout data (id-keyed, shared across A and B) -----
 function getWorkoutData() { return LS.get('levshub_workout', {}) || {}; }
 function getExSaved(id) { return getWorkoutData()[id] || {}; }
+// v8.12: nt — дата последнего изменения текста заметки (n), 'ГГГГ-ММ-ДД'. Поле необязательное: у заметок, которые
+// не меняли с 23.12.2026, его нет («дата неизвестна»). Лежит в той же записи levshub_workout — уходит в облако и в копии вместе с ней.
 function saveExField(id, field, value) {
   const data = getWorkoutData();
   if (!data[id]) data[id] = {};
   if (field === 'n') {
+    if ((data[id].n || '') !== value) data[id].nt = todayISO();
     data[id].n = value;
   } else if (value === '?') {
     data[id][field] = '?';
@@ -3486,7 +3513,7 @@ function bindWarmInput(card, inp) {
 // у гантелей — до чётного (шаг 2 кг).
 const WARM_PCT = 0.75, WARM_REPS = 5;
 // с 11.12.2026 обратный пек-дек в эксперименте — одной рукой (новая карточка)
-const WARM_EXPERIMENT = ['reverse_pec_deck_single', 'low_row', 'preacher_curl'];
+const WARM_EXPERIMENT = ['reverse_pec_deck_single', 'low_row', 'plate_row_single', 'preacher_curl'];
 const EXP_LEGEND = '- Эксперимент с разминкой (~75% × 5) с 08.12.2026: обратный пек-дек (с 11.12.2026 — одной рукой, новая точка отсчёта; с 17.12.2026 — лицом к подушке, новая точка отсчёта; с 18.12.2026 — полубоком, новая точка отсчёта; с 20.12.2026 — левой +1 подход), тяга одной рукой, Скотт — сравнить, реже ли пометка «1-й подход, похоже, не до отказа».';
 function isDumbbellEx(ex) { return !!ex && /гантел|\bDB\b/i.test(ex.name + ' ' + (ex.sub || '')); }
 // Рабочий вес: 1-й подход в карточке; поле пустое — 1-й подход прошлой тренировки
@@ -4469,16 +4496,22 @@ function openArchive() {
     const lines = [];
     sets.forEach((st, i) => {
       const d = formatSetData(st, uni);
-      if (d) lines.push(`<div class="arch-set"><span>${i + 1}</span>${escHtml(d.replace('кг', ' кг'))}</div>`);
+      if (d) lines.push(`<div class="arch-set"><span>${i + 1}</span>${escHtml(d.replace(/кг/g, ' кг'))}</div>`);
     });
     const hasData = lines.length > 0;
     const data = hasData ? lines.join('') : 'нет записей';
+    // v8.12: рекорд — текущий и отдельно по каждой прежней постановке (ARCH_SPLIT)
+    const recs = [''].concat(archSplitsOf(ex.id).map(s => s.label)).map(seg => {
+      const r = exRecord(ex.id, null, seg);
+      return r ? `<div class="arch-sub">рекорд${seg ? ' · ' + escHtml(seg) : ''}: ${escHtml(exportSetText(r.set, 'rl' in r.set || 'rr' in r.set))} · ${escHtml(entryWhen(ex.id, r.date, true))}</div>` : '';
+    }).join('');
     return `
       <div class="arch-row">
         <div class="arch-meta">
           <div class="arch-name">${escHtml(ex.name)}</div>
           <div class="arch-sub">${escHtml(ex.sub)}${ex.sets ? ' · ' + escHtml(ex.sets) : ''}</div>
           ${ld ? `<div class="arch-sub">последняя тренировка: ${escHtml(entryWhen(ex.id, ld, true))} · дней в журнале: ${days}</div>` : ''}
+          ${recs}
           ${saved.n ? `<div class="arch-note">${escHtml(saved.n)}</div>` : ''}
         </div>
         <div class="arch-data${hasData ? '' : ' empty'}">${data}</div>
@@ -4698,6 +4731,13 @@ function refreshNotePreview(id) {
   more.hidden = !(val.trim() && clipped);
 }
 
+// Вернуть заметке прежнюю дату изменения (не было даты — поля снова нет)
+function restoreNoteDate(id, nt) {
+  const data = getWorkoutData();
+  if (!data[id]) return;
+  if (nt === undefined) delete data[id].nt; else data[id].nt = nt;
+  LS.set('levshub_workout', data);
+}
 function openNoteEditor(id) {
   const ex = findExById(id) || ARCHIVE.find(e => e.id === id);
   openModal(`
@@ -4710,9 +4750,11 @@ function openNoteEditor(id) {
   `);
   document.getElementById('modalBox').classList.add('note-sheet');
   const ta = document.getElementById('noteFull');
-  ta.value = (getExSaved(id).n) || '';
+  const was = getExSaved(id), n0 = was.n || '', nt0 = was.nt; // v8.12: каким текст и его дата были при открытии
+  ta.value = n0;
   ta.addEventListener('input', () => {
     saveExField(id, 'n', ta.value);
+    if (ta.value === n0) restoreNoteDate(id, nt0); // набрал и стёр — текст прежний, дата тоже
     refreshNotePreview(id);
   });
   setTimeout(() => {
@@ -5517,7 +5559,7 @@ function buildProgramExport() {
     '- 3+3 — упражнение на одну сторону: 3 подхода левой + 3 правой, повторы «лев / прав». В объёме это 3 подхода на мышцу. 2+2 — так же, 2 подхода на сторону.',
     '- Одно упражнение в разных днях (икры, скручивания) — отдельные карточки со своими рекордами: с кофеином и без цифры не смешиваются.',
     '- Кофеин — отметка на сегодня; если не отмечал, стоит план: A и B с кофеином, C без.',
-    '- «Архив …» — прошлые записи этого же упражнения (v5 до 03.10.2026, тяга двумя руками, сгибание лёжа до 07.10.2026, рекорды до 21.10.2026 с частичными повторами, обратный пек-дек боком до 16.12.2026 и лицом к подушке 17.12.2026, шраги и тяга одной рукой до 18.12.2026 — техника исправлена); показаны, только если отличаются от текущих.',
+    '- «Архив …» — прошлые записи этого же упражнения (v5 до 03.10.2026, тяга двумя руками, сгибание лёжа до 07.10.2026, рекорды до 21.10.2026 с частичными повторами, обратный пек-дек боком до 16.12.2026 и лицом к подушке 17.12.2026, шраги до 18.12.2026 — техника исправлена); показаны, только если отличаются от текущих.',
     ...(anySplitW() ? [SPLIT_W_LEGEND] : []),
     '- «Другой зал» — тренировки не в своём зале (Кишинёв 18–20.11.2026): в истории есть, в «Рекорд» не идут.',
     '- RIR и отказ в 3+3 — отдельно для каждой стороны.',
@@ -5546,7 +5588,7 @@ function buildProgramExport() {
     'Основное упражнение = 1 подход, помогающее = ½; 3+3 = 3, 2+2 = 2. Каждый день по расписанию стоит в неделе дважды.\n\n' +
     volumeRows().map(r => '- ' + r.label + ': ' + r.nums + ' (' + r.dayText +
       (r.rest ? ', отдых ' + r.rest : '') + (r.was ? '; было: ' + r.was : '') + ')').join('\n');
-  return "LEV'SHUB — программа v8.11 (с 20.12.2026): A · PUSH, B · PULL, C · LEGS\nВыгрузка: " + date +
+  return "LEV'SHUB — программа v8.12 (с 23.12.2026): A · PUSH, B · PULL, C · LEGS\nВыгрузка: " + date +
     '\nРасписание: ' + sched + '\n\n' + legend.join('\n') + '\n\n' + body + '\n\n' + vol + '\n\n' + buildMeasureSection(false) + '\n';
 }
 
@@ -5561,6 +5603,12 @@ function getCaffeineMark(day) {
 function getCaffeine(day) {
   const m = getCaffeineMark(day);
   return m === null ? !!(DAYS[day] && DAYS[day].caffeine) : m;
+}
+// v8.12: кофеин за дату тренировки (для «последней тренировки»): «да» / «нет», не отмечал — «не отмечено (по плану: …)»
+function caffeineTextOn(date, day) {
+  const m = LS.get('levshub_caffeine_' + date, {}) || {};
+  if (typeof m[day] === 'boolean') return m[day] ? 'да' : 'нет';
+  return 'не отмечено' + (DAYS[day] ? ' (по плану: ' + (DAYS[day].caffeine ? 'да' : 'нет') + ')' : '');
 }
 function setCaffeine(day, val) {
   const m = LS.get(caffeineKey(), {}) || {};
@@ -6059,7 +6107,8 @@ function allExOrdered() {
   subArchiveEntries().forEach(add);
   return list;
 }
-// withNotes (v8.11) — под упражнением его заметка (только в «последней тренировке»)
+// withNotes (v8.11) — под упражнением его заметка (только в «последней тренировке»);
+// v8.12: там же — строка «Кофеин: …» под заголовком дня и дата изменения у заметок
 function dayExport(date, orderLabel, withNotes) {
   const items = allExOrdered().filter(ex => { const e = getExLog(ex.id)[date]; return entryHasData(e) && !e.nodate; });
   // программа, которая действовала в этот день (v8.7: упражнения, ушедшие потом в архив, считаются на своих местах)
@@ -6069,10 +6118,11 @@ function dayExport(date, orderLabel, withNotes) {
   // порядок строк — как был в выгрузке до v8.7: по программе v8.6 (A, B, C), где ушедшие в архив тяга верхнего
   // блока и запястья стоят на своих прежних местах; с 12.12.2026 — по текущей программе; остальное — после
   // 12.12–16.12.2026 — по программе v8.7 (скручивания на скамье на своих местах); 17.12–19.12.2026 — по программе
-  // v8.10 (наклоны шеи и хак-присед на своих местах, ORDER_V810); с 20.12.2026 — по текущей
+  // v8.10 (наклоны шеи и хак-присед на своих местах, ORDER_V810); 20.12–22.12.2026 — по программе v8.11
+  // (дельты в тренажёре и тяга одной рукой на своих местах, ORDER_V811); с 23.12.2026 — по текущей
   const histAll = date < V87_FROM
     ? [].concat(...TRAINING_DAYS.map(d => programOrderFor(d, V86_FROM, itemIds)))
-    : date < V811_FROM
+    : date < V812_FROM
     ? [].concat(...TRAINING_DAYS.map(d => programOrderFor(d, date, itemIds)))
     : [].concat(...TRAINING_DAYS.map(d => getProgram(d).map(e => e.id)));
   const p0 = new Map(items.map((ex, i) => [ex.id, i]));
@@ -6090,7 +6140,8 @@ function dayExport(date, orderLabel, withNotes) {
   const oi = orderInfo(date);
   // порядок отличался от программы — сразу под заголовком фактический порядок (по первому записанному подходу)
   const seqLine = oi && oi.changed ? (orderLabel || 'Порядок сегодня') + ': ' + oi.seq.map((id, k) => (k + 1) + ') ' + exNameOf(id)).join(' ') + '\n' : '';
-  return head + '\n' + seqLine + items.map(ex => {
+  const cafLine = withNotes ? 'Кофеин: ' + caffeineTextOn(date, best || (getOrder(date) || {}).day) + '\n' : '';
+  return head + '\n' + cafLine + seqLine + items.map(ex => {
     // «занят» v2: не на своём месте — «3-м (по программе 1-м), после: …»; «был занят → сделал позже»;
     // подходы вразбивку — «с перерывом»
     const o = oi && oi.out[ex.id], br = oi && oi.broken[ex.id], bl = !!(oi && oi.busyLater[ex.id]);
@@ -6101,7 +6152,7 @@ function dayExport(date, orderLabel, withNotes) {
       (br ? '; подходы с перерывом: ' + br : '') +
       (isNewRecord(ex.id, date) ? ' — новый рекорд' : '') +
       exportExtraLines(ex.id, date, '  ').map(l => '\n' + l).join('') +
-      (withNotes ? exNoteLine(ex.id, '  ') : '');
+      (withNotes ? exNoteLine(ex.id, '  ', date) : '');
   }).join('\n') + (oi && oi.notDone.length ? '\nНе сделано: ' + oi.notDone.map(exNameOf).join(', ') : '');
 }
 function journalHeader(title) {
@@ -6124,10 +6175,15 @@ function noDateExport() {
   });
   return items.length ? '## Старые записи — дата неизвестна (перенесены из прежних полей)\n' + items.join('\n') : '';
 }
-// Заметка упражнения тем же блоком, что в выгрузке программы («Заметка: …»); нет заметки — ничего
-function exNoteLine(id, indent) {
-  const n = getExSaved(id).n;
-  return (typeof n === 'string' && n.trim()) ? '\n' + exportBlock('Заметка', n, indent) : '';
+// Заметка упражнения тем же блоком, что в выгрузке программы; нет заметки — ничего.
+// v8.12: в скобках — когда текст меняли (nt): сегодня / старая, от ДД.ММ / дата неизвестна. Копируешь позже, а заметка
+// написана в день самой тренировки (date) — «в день тренировки, ДД.ММ», чтобы она не выглядела старой.
+function exNoteLine(id, indent, date) {
+  const s = getExSaved(id), n = s.n;
+  if (typeof n !== 'string' || !n.trim()) return '';
+  const nt = typeof s.nt === 'string' && ISO_RE.test(s.nt) ? s.nt : null;
+  const when = !nt ? 'дата неизвестна' : nt === todayISO() ? 'сегодня' : nt === date ? 'в день тренировки, ' + fmtDM(nt) : 'старая, от ' + fmtDM(nt);
+  return '\n' + exportBlock('Заметка (' + when + ')', n, indent);
 }
 function buildLastWorkoutExport() {
   const ds = allLogDates();
@@ -6467,7 +6523,8 @@ const MAIN_MUSCLE = {
   seated_leg_curl: 'hamstrings', leg_extension: 'quads', hip_thrust: 'glutes', hip_adduction: 'adductors',
   prone_leg_curl: 'hamstrings', calf_raise: 'calves', hip_abduction: 'glute_med', leg_extension_finisher: 'quads',
   decline_crunch_legs: 'abs',
-  rope_crunch_pull: 'abs', rope_crunch_legs: 'abs', hack_squat: 'quads' // v8.10 (17.12.2026)
+  rope_crunch_pull: 'abs', rope_crunch_legs: 'abs', hack_squat: 'quads', // v8.10 (17.12.2026)
+  delts_machine_single: 'mid_delts', plate_row_single: 'back' // v8.12 (23.12.2026)
 };
 // Мышцы-помощники (v2.1): упражнение в очереди «бережёт» и их — следующим не ставим то, что их нагружает
 const HELPER_MUSCLES = {
@@ -6476,7 +6533,8 @@ const HELPER_MUSCLES = {
   lever_pulldown: ['biceps', 'rear_delts', 'forearms'], // v8.7 — как у тяги верхнего блока
   incline_db_curl: ['forearms'], preacher_curl: ['forearms'], reverse_cable_curl: ['biceps'], shrugs: ['forearms'],
   hip_thrust: ['hamstrings', 'adductors'],
-  hack_squat: ['glutes', 'adductors'] // v8.10 — как в work (помогающие ½)
+  hack_squat: ['glutes', 'adductors'], // v8.10 — как в work (помогающие ½)
+  plate_row_single: ['biceps', 'rear_delts', 'forearms'] // v8.12 — как у low_row; у delts_machine_single помощников нет
 };
 function helpersOf(id) { return HELPER_MUSCLES[id] || []; }
 function programExById(id) {
@@ -7424,6 +7482,26 @@ function migrateV94() {
   const now = getSetups();
   if (V811_SETUP.every(([id, v, olds]) => { const c = typeof now[id] === 'string' ? now[id].trim() : ''; return c === v || (c && olds.indexOf(c) < 0); })) {
     try { localStorage.setItem('levshub_mig_v94', todayISO()); } catch (e) { storageWriteFailed('levshub_mig_v94', e); }
+  }
+}
+// ----- v8.12 (23.12.2026): программа с 23.12.2026 — копия данных перед обновлением -----
+// Программа меняется в коде: дельты в тренажёре и тяга одной рукой — новые карточки, прежние в архиве; пресс 4 + 4,
+// сгибание сидя 4, лёжа 2 (дни до 23.12 — ORDER_V811 и SETS_BEFORE_V812). В данных ничего не меняется; новое
+// необязательное поле nt (дата изменения заметки) появится только у тех заметок, текст которых поменяют.
+// Не поместилась или не записалась — красное предупреждение, отметка не ставится (повторим при следующем открытии).
+const V95_BACKUP_KEY = 'levshub_backup_v95';
+function migrateV95() {
+  if (LS.getRaw('levshub_mig_v95')) return;
+  try {
+    if (localStorage.getItem(V95_BACKUP_KEY) === null) {
+      const json = JSON.stringify({ created: new Date().toISOString(), app: "lev'shub", keys: collectAllData(false) });
+      if (!storageFits(json.length + V95_BACKUP_KEY.length)) { storageWriteFailed(V95_BACKUP_KEY, new Error('нет места для копии v8.12')); return; }
+      localStorage.setItem(V95_BACKUP_KEY, json);
+      if (localStorage.getItem(V95_BACKUP_KEY) !== json) { storageWriteFailed(V95_BACKUP_KEY, new Error('копия v8.12 не сошлась')); return; }
+    }
+    localStorage.setItem('levshub_mig_v95', todayISO());
+  } catch (e) {
+    storageWriteFailed(V95_BACKUP_KEY, e);
   }
 }
 // true — что-то изменено (надо отправить в облако) или запрошен полный журнал из облака
@@ -8599,8 +8677,33 @@ const MEMO_REVIEW = {
   footer: 'Следующий разбор — 13.12.'
 };
 
-// Памятка — разбор 20.12.2026 (v8.11): в первой вкладке вместо разбора 16.12 (новых вкладок нет); три прежние — без изменений
-const MEMO_2012 = {
+// Памятка — разбор 22.12.2026 (v8.12): в первой вкладке вместо разбора 20.12 (новых вкладок нет); три прежние — без изменений
+const MEMO_2212 = {
+  title: 'Памятка — разбор 22.12.2026',
+  items: [
+    '3500 ккал (Б 180 · Ж 85 · У ~505), MacroFactor Manual. Цель — тренд +0.1 кг в неделю: мышцы растут, жир почти стоит.',
+    'Первые 10–14 дней (до 03.01) вес не оценивать: вода и гликоген. Если MacroFactor предложит снизить калории — не соглашаться до 03.01.',
+    'После 03.01: тренд +0.05…+0.15 — ничего не менять. Две недели ниже +0.05 → +100 ккал. Выше +0.15 → −100 ккал.',
+    'Поддержание = средние ккал за 2 недели − тренд × 1100. Пример: 3500 и +0.2 → 3500 − 220 = 3280.',
+    'Шаги: цель 10 000, пол 8 000.',
+    'Воскресенье утром: талия в узкой точке, натощак, на обычном выдохе. Нравится 70.5–71.',
+    'Потолок 72.0 два воскресенья подряд → посмотреть на фото → мини-сушка: −400…−500 ккал, 0.35–0.5 кг в неделю, до ~70.5 или максимум 6 недель.',
+    'Раз в 4 недели фото: то же место, свет и расстояние. Сравнивать с эталоном — фото 21.12.',
+    'Разбор с Claude: 03.01, 17.01, 31.01. Выгрузка MacroFactor — раз в 2 недели.',
+    'До ~19.01 менять по одному и только по причине: боль, потолок стека, явно лучше техника. «Хочу попробовать» — не причина.',
+    'Отказ = последний повтор стоит ~2 сек. Не уверен — честно пиши RIR 1–3.',
+    'Первый подход вышел ниже диапазона → в следующий раз начни легче.',
+    'Шаг веса больше ~10% → сначала повторы до верха диапазона.',
+    'Частичные — только после последнего подхода: икры и сгибание лёжа.',
+    'Наклонный жим 23.12 и 27.12: вместо 4-го подхода по одному на руку, левая первой, вес одинаковый. Результат — в заметку.',
+    '+1 подход (жим, сведение, рычажная тяга): повторы падают 2 недели подряд → обратно на 3.',
+    '17.01: обратный пек-дек — догоняет ли левая.',
+    'До 6 тренировок подряд, потом день без зала.',
+    'Нормальная еда за 2–3 часа до зала. Предтрен не позже 9:45.'
+  ]
+};
+// Памятка — разбор 20.12.2026 (v8.11): с v8.12 не показывается, текст оставлен в коде
+const MEMO_2012_OLD = {
   title: 'Памятка — разбор 20.12.2026',
   items: [
     'Поддержка с маленьким плюсом: 3400 ккал (Б 180 · Ж 85 · У 480), MacroFactor Manual. Цель — тренд веса +0.2–0.3 кг в месяц.',
@@ -8629,7 +8732,7 @@ const MEMO_1612_OLD = {
     '17.01: сравнить пек-дек лев/прав; разница больше 10% → +1 подход левой.'
   ]
 };
-// which: 'r1612' — первая вкладка, с v8.11 «Разбор 20.12» (MEMO_2012; ключ вкладки прежний), 'review' — «Разбор 29.11», 'weight' — «Вес первым», 'old' — прежняя памятка (MEMO, без изменений)
+// which: 'r1612' — первая вкладка, с v8.12 «Разбор 22.12» (MEMO_2212; ключ вкладки прежний), 'review' — «Разбор 29.11», 'weight' — «Вес первым», 'old' — прежняя памятка (MEMO, без изменений)
 function renderMemo(which) {
   const w = which === 'old' ? 'old' : which === 'weight' ? 'weight' : which === 'review' ? 'review' : 'r1612';
   document.querySelectorAll('#memoTabs [data-memo]').forEach(b => {
@@ -8641,10 +8744,10 @@ function renderMemo(which) {
   const sub = document.getElementById('memoSub');
   const body = document.getElementById('memoBody');
   if (w === 'r1612') {
-    title.textContent = MEMO_2012.title;
+    title.textContent = MEMO_2212.title;
     title.classList.add('long');
     sub.hidden = true;
-    body.innerHTML = `<ul class="memo-list">${MEMO_2012.items.map(t => `<li>${escHtml(t)}</li>`).join('')}</ul>`;
+    body.innerHTML = `<ul class="memo-list">${MEMO_2212.items.map(t => `<li>${escHtml(t)}</li>`).join('')}</ul>`;
   } else if (w === 'review') {
     title.textContent = MEMO_REVIEW.title;
     title.classList.add('long');
@@ -8673,7 +8776,7 @@ function renderMemo(which) {
   c.classList.remove('fade'); void c.offsetWidth; c.classList.add('fade');
 }
 function openMemo() {
-  renderMemo('r1612'); // при каждом открытии первой — «Разбор 20.12» (выбор не запоминаем)
+  renderMemo('r1612'); // при каждом открытии первой — «Разбор 22.12» (выбор не запоминаем)
   const bd = document.getElementById('memoBackdrop');
   bd.setAttribute('aria-hidden', 'false');
   bd.querySelector('.memo-card').scrollTop = 0;
@@ -9219,7 +9322,7 @@ function initCloud() {
 // данные придут из облака уже в новом виде. Ставим отметки, чтобы переносы не наплодили пустых записей.
 const FRESH_DEVICE = ['levshub_workout', 'levshub_workout_A', 'levshub_workout_B', LOG_KEY].every(k => localStorage.getItem(k) === null);
 if (FRESH_DEVICE) {
-  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86', 'levshub_mig_v87', 'levshub_mig_v88', 'levshub_mig_v89', 'levshub_mig_v90', 'levshub_mig_v91', 'levshub_mig_v92', 'levshub_mig_v93', 'levshub_mig_v94'].forEach(k => {
+  ['levshub_mig_v6_archive', 'levshub_mig_v61_prone', 'levshub_mig_v62', 'levshub_mig_v7', 'levshub_mig_v8', 'levshub_mig_v81', 'levshub_mig_v81b', 'levshub_mig_v81c', 'levshub_mig_v82', 'levshub_mig_v83', 'levshub_mig_v84', 'levshub_mig_v85', 'levshub_mig_v86', 'levshub_mig_v87', 'levshub_mig_v88', 'levshub_mig_v89', 'levshub_mig_v90', 'levshub_mig_v91', 'levshub_mig_v92', 'levshub_mig_v93', 'levshub_mig_v94', 'levshub_mig_v95'].forEach(k => {
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, todayISO()); } catch (e) {}
   });
 } else {
@@ -9247,6 +9350,7 @@ if (FRESH_DEVICE) {
   backupV92(); // v8.9 (12.12): копия данных — на главной только объём, приближение мышцы (данные не меняются)
   migrateV93(); // v8.10 (16.12): копия данных; настройка пек-дека, шрагов и новых карточек (программа B и C с 17.12)
   migrateV94(); // v8.11 (20.12): копия данных; настройка шрагов по умолчанию (программа с 20.12)
+  migrateV95(); // v8.12 (23.12): копия данных (данные не меняются; программа с 23.12)
 }
 runSplash();
 const initialPreset = loadTimerPreset();
